@@ -13,13 +13,13 @@ public partial class OrganisationSurvey
 
     public DateTime? UpdatedAt { get; set; }
 
-    public int SurveyId { get; set; }
+    public int SurveyVersionId { get; set; }
 
     public string? Result { get; set; }
 
     public virtual Organisation? Organisation { get; set; }
 
-    public virtual Survey Survey { get; set; } = null!;
-
     public virtual ICollection<SurveyResponse> SurveyResponses { get; set; } = new List<SurveyResponse>();
+
+    public virtual SurveyVersion SurveyVersion { get; set; } = null!;
 }

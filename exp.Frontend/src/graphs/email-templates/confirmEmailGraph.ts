@@ -1,0 +1,23 @@
+export const getConfirmEmailQuery = (lang = 'en') => `
+{
+  findConfirmEmailSingleton{
+    data{
+      title{
+        ${lang}
+      }
+      companyName{
+        ${lang}
+      }
+      companyVat{
+        ${lang}
+      }
+      message{
+        ${lang}
+      }
+      btnText{
+        ${lang}
+      }
+    }
+  }
+}
+`

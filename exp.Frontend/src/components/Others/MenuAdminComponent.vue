@@ -11,7 +11,10 @@
         alt="logo-occtet"
       />
     </router-link>
-    <div v-if="this.$store.state.user.UserName && !this.$store.state.user.UserRoles.includes('Guest')" class="container-lg">
+    <div
+      v-if="this.$store.state.user.UserName && !this.$store.state.user.UserRoles.includes('Guest')"
+      class="container-lg"
+    >
       <div class="flex-align-center gap-3">
         <router-link
           :to="{
@@ -52,7 +55,13 @@
 
   <div class="mobile-menu" :class="{ open: showMobileMenu }">
     <div class="header-mobile-menu">
-      <img src="@/assets/images/logo-small.svg" alt="logo-occtet" />
+      <router-link
+        :to="{
+          name: 'home',
+        }"
+      >
+        <img src="@/assets/images/logo-small.svg" alt="logo-occtet" />
+      </router-link>
       <div class="menu-bars" @click="showMobileMenu = !showMobileMenu">
         <img src="@/assets/images/menu-bar.png" class="bar-1" />
         <img src="@/assets/images/menu-bar.png" class="bar-2" />
@@ -71,6 +80,9 @@
           {{ item.Name }}
         </router-link>
       </div>
+      <button type="button" class="btn" @click="Logout()" title="logout">
+        <img src="@/assets/images/log-out.svg" alt="" />
+      </button>
     </div>
   </div>
 </template>
@@ -86,14 +98,14 @@ export default {
     }
   },
   methods: {
-    HaveAccessOnPage(roles){
+    HaveAccessOnPage(roles) {
       const user = this.$store.getters.getUser
       const userRoles = user.UserRoles || []
-      const matchingPage =roles.some((role) => userRoles.includes(role))
+      const matchingPage = roles.some((role) => userRoles.includes(role))
 
-      if(matchingPage){
+      if (matchingPage) {
         return true
-      }else{
+      } else {
         return false
       }
     },

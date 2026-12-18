@@ -1,13 +1,17 @@
 <template>
   <div class="inner-box mb-3">
     <div class="flex-between-center mb-3">
-      <h4 class="color-N-900 fw-600 ">
+      <h4 class="color-N-900 fw-600">
         <span v-if="index != ''">{{ index }}. </span> {{ modelValue.Title }}
       </h4>
-      <div v-if="$route.name!='first-survey'" @click="$emit('AIgenerate')" class="ai-icon"></div>
+      <div
+        v-if="!this.organisationSurveyIdProp && !itsFirstSurvey"
+        @click="$emit('AIgenerate')"
+        class="ai-icon"
+      ></div>
     </div>
 
-    <div class="d-flex gap-3 mb-4" v-if="modelValue.Attachments.length > 0">
+    <div class="d-flex gap-3 mb-4 wrap" v-if="modelValue.Attachments.length > 0">
       <button
         type="button"
         data
@@ -24,16 +28,18 @@
     <div v-if="disabledField">
       <div class="inactive-control">{{ modelValue.Answer }}</div>
     </div>
-    
-    <textarea v-else
+
+    <textarea
+      v-else
       :class="{ 'blue-bg': modelValue.Answer }"
       @focusout="SendAnswer()"
       rows="1"
       class="textarea form-control"
       aria-describedby="role-in-company"
       autocomplete="off"
-      placeholder="Write something..."
-      v-model="modelValue.Answer"></textarea>
+      :placeholder="placeholder"
+      v-model="modelValue.Answer"
+    ></textarea>
   </div>
 </template>
 <script>
@@ -45,7 +51,9 @@ export default {
       type: Object,
       default: {},
     },
+    organisationSurveyIdProp: null,
     index: '',
+    placeholder: String,
     disabledField: {
       type: Boolean,
       default() {
@@ -57,22 +65,29 @@ export default {
     SendAnswer() {
       const obj = {
         QuestionId: this.modelValue.Id,
-        OrganizationSurveyId: this.$route.params.surveyId,
+        OrganizationSurveyId: this.organisationSurveyIdProp
+          ? this.organisationSurveyIdProp
+          : this.$route.params.surveyId,
         Answer: this.modelValue.Answer ? this.modelValue.Answer : null,
       }
-      const url = this.$route.name=='first-survey'
-        ? `/api/Survey/addPublicAnswersQuestion`
-        : `/api/Survey/addAnswersQuestion`
+      const url =
+        this.$route.name == 'first-survey'
+          ? `/api/Survey/addPublicAnswersQuestion`
+          : `/api/Survey/addAnswersQuestion`
       this.$axios
         .post(url, obj)
         .then((response) => {
           this.$emit('getProgress')
         })
-        .catch((error) => {
-        })
+        .catch((error) => {})
     },
   },
-  computed: {},
+  computed: {
+    itsFirstSurvey() {
+      const name = this.$route.name
+      return name === 'first-survey' ? true : false
+    },
+  },
 }
 </script>
 <style scoped>
@@ -92,7 +107,7 @@ input::placeholder {
   background-color: #f0f8ff;
 }
 textarea.form-control {
-  min-height: 40px!important;
+  min-height: 40px !important;
 }
 @media (min-width: 992px) {
   textarea.form-control {
@@ -103,6 +118,4 @@ textarea.form-control {
     padding: 24px;
   }
 }
-
-
 </style>

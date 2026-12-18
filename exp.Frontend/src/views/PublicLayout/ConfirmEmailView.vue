@@ -7,8 +7,8 @@
 
   <div class="card" v-if="isError == false || isError == true">
     <div class="card-body" v-if="isError == false">
-      <h1 class="title">Start now</h1>
-      <h4 class="mb-40-px text-center">Please log in to gain access to the surveys.</h4>
+      <h1 class="title">{{ dataSquidex?.title }}</h1>
+      <h4 class="mb-40-px text-center">{{ dataSquidex?.subtitle }}</h4>
 
       <div class="code">
         <span ref="myCode">{{ codeOrganisation }}</span>
@@ -24,18 +24,17 @@
       </div>
       <hr class="mb-40-px mt-40-px" />
       <div class="box">
-        <h3 class="color-N-900 fw-600 mb-3">Saved to email</h3>
+        <h3 class="color-N-900 fw-600 mb-3">{{ dataSquidex?.savedTo }}</h3>
         <h4>
-          The code has been saved to email. Please ensure it is kept secure and shared only with
-          authorized personnel from the organization.
+          {{ dataSquidex?.savedToDescription }}
         </h4>
       </div>
     </div>
     <div v-if="isError == true" class="card-body text-center">
-      <h1 class="title">Email already confirmed!</h1>
-      <h4 class="mb-40-px text-center">Need the code again? We can send it to you.</h4>
+      <h1 class="title">{{ dataSquidex?.emailAlreadyConfirmed }}</h1>
+      <h4 class="mb-40-px text-center">{{ dataSquidex?.needCodeAgain }}</h4>
       <button type="button" class="btn btn-primary m-auto" @click="ResendCode()">
-        Resend code
+        {{ dataSquidex?.resendCodeBtn }}
       </button>
     </div>
   </div>
@@ -43,6 +42,7 @@
 <script>
 import MenuSecondaryPage from '@/components/Others/MenuSecondaryPageComponent.vue'
 import tokenService from '@/services/token.service'
+import { getEmailConfirmedQuery } from '@/graphs/emailConfirmedGraph'
 export default {
   name: '',
   components: {
@@ -53,21 +53,40 @@ export default {
       codeOrganisation: null,
       isError: null,
       recaptcha: null,
+      dataSquidex: {},
     }
   },
   methods: {
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+      const query = getEmailConfirmedQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findEmailConfirmedPageSingleton?.data
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          this.dataSquidex = cleanData
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     Copy() {
       const text = this.$refs.myCode.innerText
       navigator.clipboard
         .writeText(text)
         .then(() => {
-          this.$utils.ToastNotify('success', 'Copied to clipboard!')
+          this.$utils.ToastNotify('success', this.dataSquidex?.copiedClipboard)
         })
         .catch((error) => {
           if (error.response) this.$utils.ToastNotifySomethingWentWrong()
         })
     },
     ConfirmEmail(code) {
+      const body = {
+        Code: code,
+      }
       this.$axios
         .post(`/api/Organisation/confirmEmail?code=${code}`)
         .then((response) => {
@@ -75,7 +94,7 @@ export default {
           this.isError = false
         })
         .catch((error) => {
-          if ((error.response.data.message == 'Organisation already confirmed!')) {
+          if (error.response.data.message == 'Organisation already confirmed!') {
             this.isError = true
           } else {
             this.$utils.ToastNotifySomethingWentWrong()
@@ -100,6 +119,11 @@ export default {
         .then(async (response) => {
           tokenService.setJwtToken(response.data.AccessToken)
           tokenService.setRefreshToken(response.data.RefreshToken)
+
+          if (surveyId) {
+            localStorage.removeItem('surveyId')
+          }
+
           this.$router.push({
             name: 'surveys',
           })
@@ -112,13 +136,14 @@ export default {
       this.$axios
         .post(`/api/Organisation/resendCode?code=${this.$route.query.code}`)
         .then((response) => {
-          this.$utils.ToastNotify('success', 'The code has been resent')
+          this.$utils.ToastNotify('success', this.dataSquidex?.codeResentMsg)
         })
         .catch((error) => {})
     },
   },
-  created() {
+  async created() {
     if (this.$route.query.code) {
+      await this.GetHomeDataSquidex()
       this.ConfirmEmail(this.$route.query.code)
     }
   },

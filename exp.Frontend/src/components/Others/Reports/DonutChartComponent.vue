@@ -90,7 +90,7 @@ export default {
               borderColor: '#fff',
             },
             type: 'pie',
-            radius: ['55%', '90%'],
+            radius: ['45%', '70%'],
             center: ['50%', '50%'],
             startAngle: 0,
              labelLine: { length: 10, length2: 8 },

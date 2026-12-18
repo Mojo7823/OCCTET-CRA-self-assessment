@@ -14,7 +14,21 @@ public partial class SurveyDBContext : DbContext
 
     public virtual DbSet<ActivitySector> ActivitySectors { get; set; }
 
-    public virtual DbSet<AnswersPrompt> AnswersPrompts { get; set; }
+    public virtual DbSet<ActivitySectorsTransalation> ActivitySectorsTransalations { get; set; }
+
+    public virtual DbSet<Annex> Annexes { get; set; }
+
+    public virtual DbSet<AnnexTranslation> AnnexTranslations { get; set; }
+
+    public virtual DbSet<AnswearOption> AnswearOptions { get; set; }
+
+    public virtual DbSet<AnswearOptionFollowupQuestion> AnswearOptionFollowupQuestions { get; set; }
+
+    public virtual DbSet<AnswearOptionTranslation> AnswearOptionTranslations { get; set; }
+
+    public virtual DbSet<AnswearType> AnswearTypes { get; set; }
+
+    public virtual DbSet<AnswearTypeTranslation> AnswearTypeTranslations { get; set; }
 
     public virtual DbSet<AspNetRole> AspNetRoles { get; set; }
 
@@ -30,11 +44,15 @@ public partial class SurveyDBContext : DbContext
 
     public virtual DbSet<AspNetUserToken> AspNetUserTokens { get; set; }
 
-    public virtual DbSet<Attachment> Attachments { get; set; }
-
     public virtual DbSet<Country> Countries { get; set; }
 
+    public virtual DbSet<CountryTranslation> CountryTranslations { get; set; }
+
     public virtual DbSet<DeliveryCountry> DeliveryCountries { get; set; }
+
+    public virtual DbSet<Language> Languages { get; set; }
+
+    public virtual DbSet<LanguageTranslation> LanguageTranslations { get; set; }
 
     public virtual DbSet<Organisation> Organisations { get; set; }
 
@@ -44,15 +62,25 @@ public partial class SurveyDBContext : DbContext
 
     public virtual DbSet<Question> Questions { get; set; }
 
-    public virtual DbSet<QuestionAttachment> QuestionAttachments { get; set; }
+    public virtual DbSet<QuestionAnnex> QuestionAnnexes { get; set; }
 
-    public virtual DbSet<QuestionType> QuestionTypes { get; set; }
+    public virtual DbSet<QuestionTranslation> QuestionTranslations { get; set; }
+
+    public virtual DbSet<Section> Sections { get; set; }
+
+    public virtual DbSet<SectionTranslation> SectionTranslations { get; set; }
 
     public virtual DbSet<Survey> Surveys { get; set; }
 
     public virtual DbSet<SurveyResponse> SurveyResponses { get; set; }
 
-    public virtual DbSet<SurveySection> SurveySections { get; set; }
+    public virtual DbSet<SurveyTranslation> SurveyTranslations { get; set; }
+
+    public virtual DbSet<SurveyType> SurveyTypes { get; set; }
+
+    public virtual DbSet<SurveyVersion> SurveyVersions { get; set; }
+
+    public virtual DbSet<SurveyVersionsLanguage> SurveyVersionsLanguages { get; set; }
 
     public virtual DbSet<VwOrganisationResult> VwOrganisationResults { get; set; }
 
@@ -70,34 +98,197 @@ public partial class SurveyDBContext : DbContext
 
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.ActivitySectorId).HasColumnName("activity_sector_id");
-            entity.Property(e => e.Exemples).HasColumnName("exemples");
-            entity.Property(e => e.Name)
-                .HasMaxLength(500)
-                .HasColumnName("name");
 
             entity.HasOne(d => d.ActivitySectorNavigation).WithMany(p => p.InverseActivitySectorNavigation)
                 .HasForeignKey(d => d.ActivitySectorId)
                 .HasConstraintName("activity_sectors_activity_sector_id_fkey");
         });
 
-        modelBuilder.Entity<AnswersPrompt>(entity =>
+        modelBuilder.Entity<ActivitySectorsTransalation>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("answers_prompts_pkey");
+            entity.HasKey(e => e.Id).HasName("activity_sectors_transalations_pkey");
 
-            entity.ToTable("answers_prompts", "srv");
+            entity.ToTable("activity_sectors_transalations", "translation");
+
+            entity.HasIndex(e => new { e.ActivitySectorId, e.LanguageId }, "idx_sector_trans");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.ActivitySectorId).HasColumnName("activity_sector_id");
+            entity.Property(e => e.Exemples).HasColumnName("exemples");
+            entity.Property(e => e.LanguageId).HasColumnName("language_id");
+            entity.Property(e => e.Name)
+                .HasMaxLength(500)
+                .HasColumnName("name");
+
+            entity.HasOne(d => d.ActivitySector).WithMany(p => p.ActivitySectorsTransalations)
+                .HasForeignKey(d => d.ActivitySectorId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("activity_sectors_transalations_activity_sector_id_fkey");
+
+            entity.HasOne(d => d.Language).WithMany(p => p.ActivitySectorsTransalations)
+                .HasForeignKey(d => d.LanguageId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("activity_sectors_transalations_language_id_fkey");
+        });
+
+        modelBuilder.Entity<Annex>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("annexes_pkey");
+
+            entity.ToTable("annexes", "surveys");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(450)
+                .HasColumnName("created_by");
+            entity.Property(e => e.CreatedDate)
+                .HasDefaultValueSql("now()")
+                .HasColumnName("created_date");
+        });
+
+        modelBuilder.Entity<AnnexTranslation>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("annex_translations_pkey");
+
+            entity.ToTable("annex_translations", "translation");
+
+            entity.HasIndex(e => new { e.AnnexId, e.LanguageId }, "uq_annex_translation").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.AnnexId).HasColumnName("annex_id");
+            entity.Property(e => e.Content).HasColumnName("content");
+            entity.Property(e => e.LanguageId).HasColumnName("language_id");
+            entity.Property(e => e.Name)
+                .HasMaxLength(255)
+                .HasColumnName("name");
+
+            entity.HasOne(d => d.Annex).WithMany(p => p.AnnexTranslations)
+                .HasForeignKey(d => d.AnnexId)
+                .HasConstraintName("fk_annex_translations_annex");
+
+            entity.HasOne(d => d.Language).WithMany(p => p.AnnexTranslations)
+                .HasForeignKey(d => d.LanguageId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_annex_translations_language");
+        });
+
+        modelBuilder.Entity<AnswearOption>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("answear_options_pkey");
+
+            entity.ToTable("answear_options", "surveys");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.ContentTag).HasColumnName("content_tag");
+            entity.Property(e => e.OrderIndex).HasColumnName("order_index");
+            entity.Property(e => e.QuestionId).HasColumnName("question_id");
+            entity.Property(e => e.Value).HasColumnName("value");
+
+            entity.HasOne(d => d.Question).WithMany(p => p.AnswearOptions)
+                .HasForeignKey(d => d.QuestionId)
+                .HasConstraintName("fk_answear_options_question");
+        });
+
+        modelBuilder.Entity<AnswearOptionFollowupQuestion>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("answear_option_followup_questions_pkey");
+
+            entity.ToTable("answear_option_followup_questions", "surveys");
+
+            entity.HasIndex(e => new { e.AnswearOptionId, e.QuestionId }, "uq_option_question").IsUnique();
 
             entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.Answers).HasColumnName("answers");
-            entity.Property(e => e.Comment)
-                .HasMaxLength(500)
-                .HasColumnName("comment");
-            entity.Property(e => e.Prompt).HasColumnName("prompt");
+            entity.Property(e => e.AnswearOptionId).HasColumnName("answear_option_id");
             entity.Property(e => e.QuestionId).HasColumnName("question_id");
 
-            entity.HasOne(d => d.Question).WithMany(p => p.AnswersPrompts)
+            entity.HasOne(d => d.AnswearOption).WithMany(p => p.AnswearOptionFollowupQuestions)
+                .HasForeignKey(d => d.AnswearOptionId)
+                .HasConstraintName("fk_followup_option");
+
+            entity.HasOne(d => d.Question).WithMany(p => p.AnswearOptionFollowupQuestions)
                 .HasForeignKey(d => d.QuestionId)
+                .HasConstraintName("fk_followup_question");
+        });
+
+        modelBuilder.Entity<AnswearOptionTranslation>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("answear_option_translations_pkey");
+
+            entity.ToTable("answear_option_translations", "translation");
+
+            entity.HasIndex(e => new { e.AnswearOptionId, e.LanguageId }, "uq_answear_option_translation").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.AnswearOptionId).HasColumnName("answear_option_id");
+            entity.Property(e => e.Explanations).HasColumnName("explanations");
+            entity.Property(e => e.LanguageId).HasColumnName("language_id");
+            entity.Property(e => e.Recommendation).HasColumnName("recommendation");
+            entity.Property(e => e.Text)
+                .HasMaxLength(255)
+                .HasColumnName("text");
+
+            entity.HasOne(d => d.AnswearOption).WithMany(p => p.AnswearOptionTranslations)
+                .HasForeignKey(d => d.AnswearOptionId)
+                .HasConstraintName("fk_answear_option_translations_option");
+
+            entity.HasOne(d => d.Language).WithMany(p => p.AnswearOptionTranslations)
+                .HasForeignKey(d => d.LanguageId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("answers_prompts_question_id_fkey");
+                .HasConstraintName("fk_answear_option_translations_language");
+        });
+
+        modelBuilder.Entity<AnswearType>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("answear_types_pkey");
+
+            entity.ToTable("answear_types", "surveys");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.Icon)
+                .HasMaxLength(255)
+                .HasColumnName("icon");
+            entity.Property(e => e.Type)
+                .HasMaxLength(255)
+                .HasColumnName("type");
+        });
+
+        modelBuilder.Entity<AnswearTypeTranslation>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("answear_type_translations_pkey");
+
+            entity.ToTable("answear_type_translations", "translation");
+
+            entity.HasIndex(e => new { e.AnswearTypeId, e.LanguageId }, "uq_answear_type_translation").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.AnswearTypeId).HasColumnName("answear_type_id");
+            entity.Property(e => e.LanguageId).HasColumnName("language_id");
+            entity.Property(e => e.Type)
+                .HasMaxLength(255)
+                .HasColumnName("type");
+
+            entity.HasOne(d => d.AnswearType).WithMany(p => p.AnswearTypeTranslations)
+                .HasForeignKey(d => d.AnswearTypeId)
+                .HasConstraintName("fk_answear_type_translations_answear_type");
+
+            entity.HasOne(d => d.Language).WithMany(p => p.AnswearTypeTranslations)
+                .HasForeignKey(d => d.LanguageId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_answear_type_translations_language");
         });
 
         modelBuilder.Entity<AspNetRole>(entity =>
@@ -180,24 +371,6 @@ public partial class SurveyDBContext : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.AspNetUserTokens).HasForeignKey(d => d.UserId);
         });
 
-        modelBuilder.Entity<Attachment>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("attachments_pkey");
-
-            entity.ToTable("attachments", "srv");
-
-            entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.Content).HasColumnName("content");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("created_at");
-            entity.Property(e => e.IsDeleted).HasColumnName("is_deleted");
-            entity.Property(e => e.Name)
-                .HasMaxLength(500)
-                .HasColumnName("name");
-        });
-
         modelBuilder.Entity<Country>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("countries_pkey");
@@ -206,9 +379,34 @@ public partial class SurveyDBContext : DbContext
 
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.IsEuropean).HasColumnName("is_european");
+        });
+
+        modelBuilder.Entity<CountryTranslation>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("country_translations_pkey");
+
+            entity.ToTable("country_translations", "translation");
+
+            entity.HasIndex(e => new { e.CountryId, e.LanguageId }, "idx_country_trans");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.CountryId).HasColumnName("country_id");
+            entity.Property(e => e.LanguageId).HasColumnName("language_id");
             entity.Property(e => e.Name)
                 .HasMaxLength(50)
                 .HasColumnName("name");
+
+            entity.HasOne(d => d.Country).WithMany(p => p.CountryTranslations)
+                .HasForeignKey(d => d.CountryId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("country_translations_country_id_fkey");
+
+            entity.HasOne(d => d.Language).WithMany(p => p.CountryTranslations)
+                .HasForeignKey(d => d.LanguageId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("country_translations_language_id_fkey");
         });
 
         modelBuilder.Entity<DeliveryCountry>(entity =>
@@ -229,6 +427,59 @@ public partial class SurveyDBContext : DbContext
             entity.HasOne(d => d.Organisation).WithMany(p => p.DeliveryCountries)
                 .HasForeignKey(d => d.OrganisationId)
                 .HasConstraintName("delivery_countries_organisation_id_fkey");
+        });
+
+        modelBuilder.Entity<Language>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("languages_pkey");
+
+            entity.ToTable("languages", "translation");
+
+            entity.HasIndex(e => e.IsDefault, "idx_lang_default");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.Code)
+                .HasMaxLength(10)
+                .HasColumnName("code");
+            entity.Property(e => e.Icon)
+                .HasMaxLength(255)
+                .HasColumnName("icon");
+            entity.Property(e => e.IsDefault)
+                .HasDefaultValue(false)
+                .HasColumnName("is_default");
+            entity.Property(e => e.Name)
+                .HasMaxLength(255)
+                .HasColumnName("name");
+        });
+
+        modelBuilder.Entity<LanguageTranslation>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("language_translations_pkey");
+
+            entity.ToTable("language_translations", "translation");
+
+            entity.HasIndex(e => new { e.Languageid, e.Displaylanguageid }, "uq_language_display").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.Displaylanguageid).HasColumnName("displaylanguageid");
+            entity.Property(e => e.Languageid).HasColumnName("languageid");
+            entity.Property(e => e.Name)
+                .HasMaxLength(255)
+                .HasColumnName("name");
+
+            entity.HasOne(d => d.Displaylanguage).WithMany(p => p.LanguageTranslationDisplaylanguages)
+                .HasForeignKey(d => d.Displaylanguageid)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_displaylanguagetranslations_language");
+
+            entity.HasOne(d => d.Language).WithMany(p => p.LanguageTranslationLanguages)
+                .HasForeignKey(d => d.Languageid)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_languagetranslations_language");
         });
 
         modelBuilder.Entity<Organisation>(entity =>
@@ -309,16 +560,20 @@ public partial class SurveyDBContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("organisation_surveys_pkey");
 
-            entity.ToTable("organisation_surveys", "srv");
+            entity.ToTable("organisation_surveys", "responses");
 
-            entity.Property(e => e.Id).HasColumnName("id");
+            entity.HasIndex(e => new { e.OrganisationId, e.SurveyVersionId, e.UpdatedAt }, "idx_org_srv_latest").IsDescending(false, false, true);
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("created_at");
             entity.Property(e => e.OrganisationId).HasColumnName("organisation_id");
             entity.Property(e => e.Result).HasColumnName("result");
-            entity.Property(e => e.SurveyId).HasColumnName("survey_id");
+            entity.Property(e => e.SurveyVersionId).HasColumnName("survey_version_id");
             entity.Property(e => e.UpdatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("timestamp without time zone")
@@ -328,118 +583,188 @@ public partial class SurveyDBContext : DbContext
                 .HasForeignKey(d => d.OrganisationId)
                 .HasConstraintName("organisation_surveys_organisation_id_fkey");
 
-            entity.HasOne(d => d.Survey).WithMany(p => p.OrganisationSurveys)
-                .HasForeignKey(d => d.SurveyId)
+            entity.HasOne(d => d.SurveyVersion).WithMany(p => p.OrganisationSurveys)
+                .HasForeignKey(d => d.SurveyVersionId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("organisation_surveys_survey_id_fkey");
+                .HasConstraintName("organisation_surveys_survey_version_id_fkey");
         });
 
         modelBuilder.Entity<Question>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("questions_pkey");
 
-            entity.ToTable("questions", "srv");
+            entity.ToTable("questions", "surveys");
 
-            entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.Description).HasColumnName("description");
-            entity.Property(e => e.IsDeleted).HasColumnName("is_deleted");
-            entity.Property(e => e.Name)
-                .HasMaxLength(500)
-                .HasColumnName("name");
-            entity.Property(e => e.ParrentAnswerId).HasColumnName("parrent_answer_id");
-            entity.Property(e => e.Position).HasColumnName("position");
-            entity.Property(e => e.QuestionTypeId).HasColumnName("question_type_id");
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.AnswearTypeId).HasColumnName("answear_type_id");
+            entity.Property(e => e.ContentTag).HasColumnName("content_tag");
+            entity.Property(e => e.OrderIndex).HasColumnName("order_index");
             entity.Property(e => e.SectionId).HasColumnName("section_id");
+            entity.Property(e => e.SurveyVersionId).HasColumnName("survey_version_id");
 
-            entity.HasOne(d => d.ParrentAnswer).WithMany(p => p.Questions)
-                .HasForeignKey(d => d.ParrentAnswerId)
-                .HasConstraintName("questions_parrent_answer_id_fkey");
-
-            entity.HasOne(d => d.QuestionType).WithMany(p => p.Questions)
-                .HasForeignKey(d => d.QuestionTypeId)
+            entity.HasOne(d => d.AnswearType).WithMany(p => p.Questions)
+                .HasForeignKey(d => d.AnswearTypeId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("questions_question_type_id_fkey");
+                .HasConstraintName("fk_questions_answear_type");
 
             entity.HasOne(d => d.Section).WithMany(p => p.Questions)
                 .HasForeignKey(d => d.SectionId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("questions_section_id_fkey");
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_questions_section");
+
+            entity.HasOne(d => d.SurveyVersion).WithMany(p => p.Questions)
+                .HasForeignKey(d => d.SurveyVersionId)
+                .HasConstraintName("fk_questions_survey_version");
         });
 
-        modelBuilder.Entity<QuestionAttachment>(entity =>
+        modelBuilder.Entity<QuestionAnnex>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("question_attachments_pkey");
+            entity.HasKey(e => e.Id).HasName("question_annexes_pkey");
 
-            entity.ToTable("question_attachments", "srv");
+            entity.ToTable("question_annexes", "surveys");
 
-            entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.AttachmentId).HasColumnName("attachment_id");
+            entity.HasIndex(e => new { e.QuestionId, e.AnnexId }, "uq_question_annex").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.AnnexId).HasColumnName("annex_id");
             entity.Property(e => e.QuestionId).HasColumnName("question_id");
 
-            entity.HasOne(d => d.Attachment).WithMany(p => p.QuestionAttachments)
-                .HasForeignKey(d => d.AttachmentId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("question_attachments_attachment_id_fkey");
+            entity.HasOne(d => d.Annex).WithMany(p => p.QuestionAnnexes)
+                .HasForeignKey(d => d.AnnexId)
+                .HasConstraintName("fk_question_annexes_annex");
 
-            entity.HasOne(d => d.Question).WithMany(p => p.QuestionAttachments)
+            entity.HasOne(d => d.Question).WithMany(p => p.QuestionAnnexes)
                 .HasForeignKey(d => d.QuestionId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("question_attachments_question_id_fkey");
+                .HasConstraintName("fk_question_annexes_question");
         });
 
-        modelBuilder.Entity<QuestionType>(entity =>
+        modelBuilder.Entity<QuestionTranslation>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("question_types_pkey");
+            entity.HasKey(e => e.Id).HasName("question_translations_pkey");
 
-            entity.ToTable("question_types", "srv");
+            entity.ToTable("question_translations", "translation");
 
-            entity.Property(e => e.Id).HasColumnName("id");
+            entity.HasIndex(e => new { e.QuestionId, e.LanguageId }, "uq_question_translation").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.Description)
+                .HasMaxLength(500)
+                .HasColumnName("description");
+            entity.Property(e => e.LanguageId).HasColumnName("language_id");
             entity.Property(e => e.Name)
-                .HasMaxLength(50)
+                .HasMaxLength(255)
                 .HasColumnName("name");
+            entity.Property(e => e.QuestionId).HasColumnName("question_id");
+
+            entity.HasOne(d => d.Language).WithMany(p => p.QuestionTranslations)
+                .HasForeignKey(d => d.LanguageId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_question_translations_language");
+
+            entity.HasOne(d => d.Question).WithMany(p => p.QuestionTranslations)
+                .HasForeignKey(d => d.QuestionId)
+                .HasConstraintName("fk_question_translations_question");
+        });
+
+        modelBuilder.Entity<Section>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("sections_pkey");
+
+            entity.ToTable("sections", "surveys");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.ContentTag).HasColumnName("content_tag");
+            entity.Property(e => e.OrderIndex).HasColumnName("order_index");
+            entity.Property(e => e.ParentSectionId).HasColumnName("parent_section_id");
+            entity.Property(e => e.SurveyVersionId).HasColumnName("survey_version_id");
+
+            entity.HasOne(d => d.ParentSection).WithMany(p => p.InverseParentSection)
+                .HasForeignKey(d => d.ParentSectionId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_sections_parent");
+
+            entity.HasOne(d => d.SurveyVersion).WithMany(p => p.Sections)
+                .HasForeignKey(d => d.SurveyVersionId)
+                .HasConstraintName("fk_sections_survey_version");
+        });
+
+        modelBuilder.Entity<SectionTranslation>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("section_translations_pkey");
+
+            entity.ToTable("section_translations", "translation");
+
+            entity.HasIndex(e => new { e.SectionId, e.LanguageId }, "uq_section_translation").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.Description)
+                .HasMaxLength(500)
+                .HasColumnName("description");
+            entity.Property(e => e.LanguageId).HasColumnName("language_id");
+            entity.Property(e => e.Name)
+                .HasMaxLength(255)
+                .HasColumnName("name");
+            entity.Property(e => e.SectionId).HasColumnName("section_id");
+
+            entity.HasOne(d => d.Language).WithMany(p => p.SectionTranslations)
+                .HasForeignKey(d => d.LanguageId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_section_translations_language");
+
+            entity.HasOne(d => d.Section).WithMany(p => p.SectionTranslations)
+                .HasForeignKey(d => d.SectionId)
+                .HasConstraintName("fk_section_translations_section");
         });
 
         modelBuilder.Entity<Survey>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("surveys_pkey");
 
-            entity.ToTable("surveys", "srv");
+            entity.ToTable("surveys", "surveys");
 
-            entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.CrearedBy).HasColumnName("creared_by");
-            entity.Property(e => e.CreatedAt)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP")
-                .HasColumnType("timestamp without time zone")
-                .HasColumnName("created_at");
-            entity.Property(e => e.Description).HasColumnName("description");
-            entity.Property(e => e.EvaluationScript)
-                .HasColumnType("json")
-                .HasColumnName("evaluation_script");
-            entity.Property(e => e.IsDeleted).HasColumnName("is_deleted");
-            entity.Property(e => e.IsPublic).HasColumnName("is_public");
-            entity.Property(e => e.IsPublished).HasColumnName("is_published");
-            entity.Property(e => e.Name)
-                .HasMaxLength(500)
-                .HasColumnName("name");
-            entity.Property(e => e.SurveyType)
-                .HasMaxLength(50)
-                .HasDefaultValueSql("'none'::character varying")
-                .HasColumnName("survey_type");
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.ContentTag).HasColumnName("content_tag");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(450)
+                .HasColumnName("created_by");
+            entity.Property(e => e.CreatedOn)
+                .HasDefaultValueSql("now()")
+                .HasColumnName("created_on");
+            entity.Property(e => e.IsPublic)
+                .HasDefaultValue(false)
+                .HasColumnName("is_public");
+            entity.Property(e => e.OrderIndex).HasColumnName("order_index");
+            entity.Property(e => e.SurveyTypeId).HasColumnName("survey_type_id");
 
-            entity.HasOne(d => d.CrearedByNavigation).WithMany(p => p.Surveys)
-                .HasForeignKey(d => d.CrearedBy)
-                .HasConstraintName("surveys_creared_by_fkey");
+            entity.HasOne(d => d.SurveyType).WithMany(p => p.Surveys)
+                .HasForeignKey(d => d.SurveyTypeId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_surveys_survey_type");
         });
 
         modelBuilder.Entity<SurveyResponse>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("survey_responses_pkey");
 
-            entity.ToTable("survey_responses", "srv");
+            entity.ToTable("survey_responses", "responses");
 
             entity.HasIndex(e => new { e.QuestionId, e.OrganisationSurveyId }, "uq_survey_responses_question_id_survey_id").IsUnique();
 
-            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("timestamp without time zone")
@@ -464,36 +789,127 @@ public partial class SurveyDBContext : DbContext
                 .HasConstraintName("survey_responses_question_id_fkey");
         });
 
-        modelBuilder.Entity<SurveySection>(entity =>
+        modelBuilder.Entity<SurveyTranslation>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("survey_sections_pkey");
+            entity.HasKey(e => e.Id).HasName("survey_translations_pkey");
 
-            entity.ToTable("survey_sections", "srv");
+            entity.ToTable("survey_translations", "translation");
 
-            entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.Description).HasColumnName("description");
-            entity.Property(e => e.IsDeleted).HasColumnName("is_deleted");
-            entity.Property(e => e.Name)
+            entity.HasIndex(e => new { e.SurveyId, e.LanguageId }, "uq_survey_translation").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.Description)
                 .HasMaxLength(500)
+                .HasColumnName("description");
+            entity.Property(e => e.Image).HasColumnName("image");
+            entity.Property(e => e.LanguageId).HasColumnName("language_id");
+            entity.Property(e => e.Name)
+                .HasMaxLength(255)
                 .HasColumnName("name");
-            entity.Property(e => e.ParentSectionId).HasColumnName("parent_section_id");
             entity.Property(e => e.SurveyId).HasColumnName("survey_id");
 
-            entity.HasOne(d => d.ParentSection).WithMany(p => p.InverseParentSection)
-                .HasForeignKey(d => d.ParentSectionId)
-                .HasConstraintName("survey_sections_parent_section_id_fkey");
-
-            entity.HasOne(d => d.Survey).WithMany(p => p.SurveySections)
-                .HasForeignKey(d => d.SurveyId)
+            entity.HasOne(d => d.Language).WithMany(p => p.SurveyTranslations)
+                .HasForeignKey(d => d.LanguageId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("survey_sections_survey_id_fkey");
+                .HasConstraintName("fk_survey_translations_language");
+
+            entity.HasOne(d => d.Survey).WithMany(p => p.SurveyTranslations)
+                .HasForeignKey(d => d.SurveyId)
+                .HasConstraintName("fk_survey_translations_survey");
+        });
+
+        modelBuilder.Entity<SurveyType>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("survey_types_pkey");
+
+            entity.ToTable("survey_types", "surveys");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.Icon)
+                .HasMaxLength(255)
+                .HasColumnName("icon");
+            entity.Property(e => e.IsDeleted)
+                .HasDefaultValue(false)
+                .HasColumnName("is_deleted");
+            entity.Property(e => e.JsonTemplate)
+                .HasColumnType("json")
+                .HasColumnName("json_template");
+            entity.Property(e => e.Name)
+                .HasMaxLength(255)
+                .HasColumnName("name");
+        });
+
+        modelBuilder.Entity<SurveyVersion>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("survey_versions_pkey");
+
+            entity.ToTable("survey_versions", "surveys");
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.CreatedBy)
+                .HasMaxLength(450)
+                .HasColumnName("created_by");
+            entity.Property(e => e.CreatedOn)
+                .HasDefaultValueSql("now()")
+                .HasColumnName("created_on");
+            entity.Property(e => e.EndDate).HasColumnName("end_date");
+            entity.Property(e => e.IsPublished)
+                .HasDefaultValue(false)
+                .HasColumnName("is_published");
+            entity.Property(e => e.JsonResult)
+                .HasColumnType("json")
+                .HasColumnName("json_result");
+            entity.Property(e => e.PublishedBy)
+                .HasMaxLength(450)
+                .HasColumnName("published_by");
+            entity.Property(e => e.PublishedOn).HasColumnName("published_on");
+            entity.Property(e => e.StartDate).HasColumnName("start_date");
+            entity.Property(e => e.SurveyId).HasColumnName("survey_id");
+            entity.Property(e => e.Version).HasColumnName("version");
+
+            entity.HasOne(d => d.Survey).WithMany(p => p.SurveyVersions)
+                .HasForeignKey(d => d.SurveyId)
+                .HasConstraintName("fk_survey_versions_survey");
+        });
+
+        modelBuilder.Entity<SurveyVersionsLanguage>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("survey_versions_languages_pkey");
+
+            entity.ToTable("survey_versions_languages", "surveys");
+
+            entity.HasIndex(e => new { e.SurveyVersionId, e.LanguageId }, "uq_survey_versions_languages").IsUnique();
+
+            entity.Property(e => e.Id)
+                .UseIdentityAlwaysColumn()
+                .HasColumnName("id");
+            entity.Property(e => e.IsPublished)
+                .HasDefaultValue(false)
+                .HasColumnName("is_published");
+            entity.Property(e => e.LanguageId).HasColumnName("language_id");
+            entity.Property(e => e.SurveyVersionId).HasColumnName("survey_version_id");
+
+            entity.HasOne(d => d.Language).WithMany(p => p.SurveyVersionsLanguages)
+                .HasForeignKey(d => d.LanguageId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_survey_versions_languages_language");
+
+            entity.HasOne(d => d.SurveyVersion).WithMany(p => p.SurveyVersionsLanguages)
+                .HasForeignKey(d => d.SurveyVersionId)
+                .HasConstraintName("fk_survey_versions_languages_survey_version");
         });
 
         modelBuilder.Entity<VwOrganisationResult>(entity =>
         {
             entity
                 .HasNoKey()
-                .ToView("vw_organisation_results", "srv");
+                .ToView("vw_organisation_results", "responses");
 
             entity.Property(e => e.ActivitySectorId).HasColumnName("activity_sector_id");
             entity.Property(e => e.ActivitySectorName)
@@ -515,6 +931,7 @@ public partial class SurveyDBContext : DbContext
                 .HasMaxLength(500)
                 .HasColumnName("organisation_name");
             entity.Property(e => e.Result).HasColumnName("result");
+            entity.Property(e => e.SurveyContentTag).HasColumnName("survey_content_tag");
             entity.Property(e => e.SurveyId).HasColumnName("survey_id");
             entity.Property(e => e.UpdatedAt)
                 .HasColumnType("timestamp without time zone")
@@ -551,7 +968,7 @@ public partial class SurveyDBContext : DbContext
         {
             entity
                 .HasNoKey()
-                .ToView("vw_section_reports", "srv");
+                .ToView("vw_section_reports", "responses");
 
             entity.Property(e => e.ActivitySectorId).HasColumnName("activity_sector_id");
             entity.Property(e => e.CompanySize)
@@ -562,14 +979,17 @@ public partial class SurveyDBContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("created_at");
             entity.Property(e => e.Id).HasColumnName("id");
-            entity.Property(e => e.Name)
-                .HasMaxLength(500)
-                .HasColumnName("name");
+            entity.Property(e => e.JsonResult)
+                .HasColumnType("json")
+                .HasColumnName("json_result");
+            entity.Property(e => e.OrganisationId).HasColumnName("organisation_id");
             entity.Property(e => e.OrganisationSurveyId).HasColumnName("organisation_survey_id");
+            entity.Property(e => e.QuestionContentTag).HasColumnName("question_content_tag");
             entity.Property(e => e.QuestionId).HasColumnName("question_id");
             entity.Property(e => e.Response).HasColumnName("response");
             entity.Property(e => e.Result).HasColumnName("result");
-            entity.Property(e => e.SurveyId).HasColumnName("survey_id");
+            entity.Property(e => e.SurveyContentTag).HasColumnName("survey_content_tag");
+            entity.Property(e => e.SurveyVersionId).HasColumnName("survey_version_id");
         });
 
         OnModelCreatingPartial(modelBuilder);

@@ -1,12 +1,13 @@
 <template>
   <div class="container-lg mt-4 p-se-20-px">
-   
-      <h2 class="color-N-900 fw-600 roboto-cond mb-4">Companies</h2>
-    
+    <h2 class="color-N-900 fw-600 roboto-cond mb-4">Companies</h2>
+
     <div class="white-box mb-3">
       <div class="row gutter-12-px">
         <div class="col-12 col-md-6 col-lg-4 col-xl">
-          <label for="search-text-companies" class="form-label">Search companies by name or vat</label>
+          <label for="search-text-companies" class="form-label"
+            >Search companies by name or vat</label
+          >
           <div class="input-group flex-nowrap">
             <span class="input-group-text"
               ><img src="@/assets/images/search.svg" alt="search" /></span
@@ -22,7 +23,7 @@
             />
           </div>
         </div>
-        <div class="col-12 col-md-6 col-lg-4 col-xl mt-3 mt-md-0 ">
+        <div class="col-12 col-md-6 col-lg-4 col-xl mt-3 mt-md-0">
           <div class="position-relative">
             <label for="search-country-companies" class="form-label">Country</label>
             <multiselect
@@ -61,6 +62,7 @@
               selected-label=""
               deselect-label=""
               select-label=""
+              label="textSize"
               @select="GetCompanies()"
             ></multiselect>
 
@@ -129,14 +131,19 @@
             <tr v-for="(company, index) in companies.Items" :key="index">
               <td></td>
               <td class="fw-600 color-N-900">
-                <router-link :to="{ name: 'surveys-admin', params: { companyId: company.Id, companyName: company.Name } }">
+                <router-link
+                  :to="{
+                    name: 'surveys-admin',
+                    params: { companyId: company.Id, companyName: company.Name },
+                  }"
+                >
                   {{ company.Name }}</router-link
                 >
               </td>
               <td>{{ company.Vat }}</td>
               <td>{{ $utils.FormatDateDMY(company.CreatedAt) }}</td>
               <td>{{ company.Country }}</td>
-              <td>{{ company.CompanySize }}</td>
+              <td>{{ GetCompanySize(company.CompanySize) }}</td>
 
               <td>
                 <div class="d-flex gap-2 justify-content-end pe-3">
@@ -157,7 +164,11 @@
                 </div>
               </td>
               <td>
-                <router-link :to="{ name: 'surveys-admin', params: { companyId: company.Id, companyName: company.Name } }"
+                <router-link
+                  :to="{
+                    name: 'surveys-admin',
+                    params: { companyId: company.Id, companyName: company.Name },
+                  }"
                   ><img src="@/assets/images/arrow-pagination.png" alt=""
                 /></router-link>
               </td>
@@ -174,7 +185,7 @@
         v-if="loaders.areCompaniesLoaded && companies.Items.length == 0"
       ></NotFoundComponent>
       <div
-        class=" py-4 mx-4 d-flex align-items-center justify-content-center justify-content-sm-between wrap"
+        class="py-4 mx-4 d-flex align-items-center justify-content-center justify-content-sm-between wrap"
       >
         <h6 v-if="companies.Count > 0" class="color-grey fw-600 mb-3 mb-sm-0">
           Showing
@@ -198,6 +209,7 @@ import PaginationComponent from '@/components/Others/PaginationComponent.vue'
 import OrderByComponent from '@/components/Others/OrderByComponent.vue'
 import NotFoundComponent from '@/components/Others/NotFoundComponent.vue'
 import LoaderTableComponent from '@/components/Others/loaders/LoaderTableComponent.vue'
+import { getOrganisationSizesQuery } from '@/graphs/companySizesGraph'
 export default {
   name: 'Companies',
   components: {
@@ -224,7 +236,7 @@ export default {
         Items: [],
       },
       countries: [],
-      companySizes: ['Micro (1–9)', 'Small (10–49)', 'Medium (50–249)', 'Large (250+)'],
+      companySizes: [],
       craStatuses: [
         { Name: 'Yes', Value: true },
         { Name: 'No', Value: false },
@@ -245,6 +257,10 @@ export default {
           this.$store.commit('SET_LOADER', false)
           this.$utils.ToastNotifySomethingWentWrong()
         })
+    },
+    GetCompanySize(size) {
+      const found = this.companySizes?.find((item) => item.size === size)
+      return found?.textSize || size || '-'
     },
     DeleteCompany(companyId, name) {
       this.$swal
@@ -307,6 +323,22 @@ export default {
           this.$utils.ToastNotifySomethingWentWrong()
         })
     },
+    async GetOrganisationSizesSquidex() {
+      const lang = this.$utils.getCookie()
+      const query = getOrganisationSizesQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findOrganisationSizesSingleton
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          cleanData = this.$utils.transformImageFields(cleanData)
+          this.companySizes = cleanData?.data?.sizes
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
 
     GetCompanies(page) {
       this.loaders.areCompaniesLoaded = false
@@ -326,7 +358,7 @@ export default {
         OrderBy: this.filter.OrderBy,
         ...(this.filter.SearchText && { SearchText: this.filter.SearchText }),
         ...(this.filter.Country && { CountryId: this.filter.Country.Id }),
-        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize }),
+        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize?.key }),
       }
       this.$axios
         .post(`/api/Administration/getOrganisations`, body)
@@ -340,7 +372,8 @@ export default {
         })
     },
   },
-  created() {
+  async created() {
+    await this.GetOrganisationSizesSquidex()
     this.GetCompanies()
   },
 }
@@ -348,7 +381,7 @@ export default {
 <style scoped>
 a {
   color: var(--neutral-900);
-  transition: all 0.3s
+  transition: all 0.3s;
 }
 a:hover {
   color: var(--neutral-700);

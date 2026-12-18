@@ -17,10 +17,12 @@ namespace exp.Infrastructure.Repositories.OrganisationSurveys
         {
             return _context.OrganisationSurveys
                 .Include(x => x.SurveyResponses)
-                .Include(x => x.Survey)
-                    .ThenInclude(x => x.SurveySections)
+                .Include(x => x.SurveyVersion)
+                    .ThenInclude(x => x.Sections)
                         .ThenInclude(x => x.Questions)
-                .Include(x => x.Survey)
+                .Include(x => x.SurveyVersion)
+                    .ThenInclude(x => x.Survey)
+                        .ThenInclude(x => x.SurveyType)
                     .AsNoTracking().AsQueryable();
         }
         public IQueryable<OrganisationSurvey> GetForRaport()
@@ -32,7 +34,8 @@ namespace exp.Infrastructure.Repositories.OrganisationSurveys
         public IQueryable<OrganisationSurvey> GetDetails()
         {
             return _context.OrganisationSurveys
-            .Include(x => x.Survey);
+            .Include(x => x.SurveyVersion)
+                .ThenInclude(x => x.Survey);
         }
     }
 }

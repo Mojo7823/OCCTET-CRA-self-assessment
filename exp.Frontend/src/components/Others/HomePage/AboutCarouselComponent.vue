@@ -1,4 +1,5 @@
 <template>
+  <!-- {{ items[0] }} -->
   <div class="carousel-wrapper">
     <img class="bg" src="@/assets/images/carousel/corner-carousel.png" alt="" />
     <div class="wrapper-items">
@@ -9,9 +10,9 @@
         :style="getItemStyle(i)"
         :class="{ active: i === activeIndex }"
       >
-        <img class="" :src="ShowDynamicImage(item.Icon)" alt="" />
+        <img class="" :src="item.toolImage" alt="" />
 
-        <div class="label">{{ item.Label }}</div>
+        <div class="label">{{ item.text }}</div>
       </div>
     </div>
     <img
@@ -24,33 +25,18 @@
 </template>
 
 <script>
-import conformity from '@/assets/images/carousel/conformity.svg'
-import automated from '@/assets/images/carousel/automated.svg'
-import oss from '@/assets/images/carousel/oss.svg'
-import dependency from '@/assets/images/carousel/dependency.svg'
-import compliance from '@/assets/images/carousel/compliance.svg'
-import complianceCheck from '@/assets/images/carousel/compliance-check.svg'
-const imageMap = {
-  conformity,
-  automated,
-  oss,
-  dependency,
-  compliance,
-  'compliance-check': complianceCheck,
-}
 export default {
+  props: {
+    items: {
+      type: Object,
+      default: {},
+    },
+  },
   data() {
     return {
       currentAngle: 0,
       rotationInterval: null,
-      items: [
-        { Label: 'Specs Guide', Icon: 'conformity' },
-        { Label: 'Assessment Tool', Icon: 'automated' },
-        { Label: 'OSS Sharing Platform', Icon: 'oss' },
-        { Label: 'Dependency Tools', Icon: 'dependency' },
-        { Label: 'Reporting Tool', Icon: 'compliance' },
-        { Label: 'Checklist', Icon: 'compliance-check' },
-      ],
+      
       angle: 0,
       activeIndex: 0,
       radius: 800,
@@ -95,20 +81,17 @@ export default {
         this.stepRotate()
       }, 3200) // 600ms animatie + 1s stop
     },
-    ShowDynamicImage(image) {
-      return imageMap[image] || ''
-    },
   },
-  
+
   mounted() {
     this.startLoop()
-    setTimeout(()=>{
-      this.startRotation();
-    }, "200")
+    setTimeout(() => {
+      this.startRotation()
+    }, '200')
   },
   beforeUnmount() {
-    clearInterval(this.intervalId);
-    clearInterval(this.rotationInterval);
+    clearInterval(this.intervalId)
+    clearInterval(this.rotationInterval)
   },
 }
 </script>

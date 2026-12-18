@@ -8,6 +8,7 @@
   >
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
+        <!-- {{ fields?.validations }} -->
         <Form
           @submit="EditCompany()"
           ref="editCompany"
@@ -15,7 +16,7 @@
           v-slot="{ errors }"
         >
           <div class="modal-header">
-            <h5 class="modal-title" id="exampleModalLabel">Edit company</h5>
+            <h5 class="modal-title" id="exampleModalLabel">{{ fields?.title }}</h5>
             <button
               type="button"
               class="btn-close"
@@ -26,14 +27,16 @@
           <div class="modal-body">
             <div class="row">
               <div class="col-12 col-sm-8">
-                <label for="company-name" class="form-label">Company name</label>
+                <label for="company-name" class="form-label">{{
+                  fields?.companyName?.label
+                }}</label>
                 <Field
                   type="text"
                   v-model="company.Name"
                   class="form-control"
                   :class="{ 'border-danger': errors.companyName }"
                   id="company-name"
-                  placeholder="Company name"
+                  :placeholder="fields?.companyName?.placeholder"
                   aria-describedby="company-name"
                   autocomplete="off"
                   name="companyName"
@@ -41,34 +44,34 @@
                 <ErrorMessage name="companyName" class="error-message"></ErrorMessage>
               </div>
               <div class="col-12 col-sm-4 mt-3 mt-sm-0">
-                <label for="Vat" class="form-label">Company Number / VAT</label>
+                <label for="Vat" class="form-label">{{ fields?.companyNumber?.label }}</label>
                 <h5 class="inactive-control">{{ company.Vat }}</h5>
               </div>
             </div>
             <div class="row mt-3">
               <div class="col-12 col-sm-6">
-                <label for="domain" class="form-label">Website URL</label>
+                <label for="domain" class="form-label">{{ fields?.websiteUrl?.label }}</label>
                 <Field
                   type="text"
                   v-model="company.Domain"
                   class="form-control"
                   :class="{ 'border-danger': errors.domain }"
                   id="domain"
-                  placeholder="Domain"
+                  :placeholder="fields?.websiteUrl?.placeholder"
                   aria-describedby="domain"
                   name="domain"
                 ></Field>
                 <ErrorMessage name="domain" class="error-message"></ErrorMessage>
               </div>
               <div class="col-12 col-sm-6 mt-3 mt-sm-0">
-                <label class="form-label">Country</label>
+                <label class="form-label">{{ fields?.country?.label }}</label>
                 <Field name="country" v-model="company.Country">
                   <multiselect
                     class="custom-multiselect"
                     :class="{ 'field-error': errors.country }"
                     v-model="company.Country"
                     :options="countries"
-                    placeholder="Country"
+                    :placeholder="fields?.country?.placeholder"
                     selected-label=""
                     deselect-label=""
                     select-label=""
@@ -83,37 +86,38 @@
             </div>
             <div class="row mt-3">
               <div class="col-12 col-sm-6">
-                <label class="form-label">Company size</label>
+                <label class="form-label">{{ fields?.companySize?.label }}</label>
                 <Field name="companySize" v-model="company.CompanySize">
                   <multiselect
                     class="custom-multiselect"
                     :class="{ 'field-error': errors.companySize }"
                     v-model="company.CompanySize"
-                    :options="companySizes"
-                    placeholder="Company size"
+                    :options="companySizes || []"
+                    :placeholder="fields?.companySize?.placeholder"
                     selected-label=""
                     deselect-label=""
                     select-label=""
+                    track-by="size"
+                    label="textSize"
                   ></multiselect
                 ></Field>
                 <ErrorMessage name="companySize" class="error-message"></ErrorMessage>
               </div>
               <div class="col-12 col-sm-6 mt-3 mt-sm-0">
-                <label class="form-label">Business sectors</label
-                ><span class="color-grey fs-12px ms-2"
-                  ><i
-                    >(Check your sector
-                    <span class="color-P-500 pointer" @click="ShowDomains()">here</span>
-                    )</i
-                  ></span
-                >
+                <div class="d-flex align-items-center wrap mb-7-px">
+                  <label class="form-label mb-0 me-2">{{ fields?.businessSectors?.label }}</label>
+                  <RichTextComponent
+                    :text="fields?.businessSectorNote?.textContent"
+                  ></RichTextComponent>
+                </div>
+
                 <Field name="activitySectors" v-model="company.ActivitySectors">
                   <multiselect
                     class="custom-multiselect"
                     :class="{ 'field-error': errors.activitySectors }"
                     v-model="company.ActivitySectors"
                     :options="activitySectors"
-                    placeholder="Select sectors"
+                    :placeholder="fields?.businessSectors?.placeholder"
                     selected-label=""
                     deselect-label=""
                     select-label=""
@@ -129,14 +133,14 @@
             </div>
 
             <div class="col-12 mt-3">
-              <label class="form-label">Select countries where you sale</label>
+              <label class="form-label">{{ fields?.selectCountriesWhereSale?.label }}</label>
               <Field name="deliveryCountries" v-model="company.DeliveryCountries">
                 <multiselect
                   class="custom-multiselect"
                   :class="{ 'field-error': errors.deliveryCountries }"
                   v-model="company.DeliveryCountries"
                   :options="deliveryCountries"
-                  placeholder="Countries"
+                  :placeholder="fields?.selectCountriesWhereSale?.placeholder"
                   selected-label=""
                   deselect-label=""
                   select-label=""
@@ -149,7 +153,7 @@
               ></Field>
               <ErrorMessage name="deliveryCountries" class="error-message"></ErrorMessage>
               <h6 class="color-grey fs-12px mt-2 ms-2">
-                <i>*If you don’t sell in European countries, the CRA does not apply to you.</i>
+                <i>{{ fields?.selectCountriesWhereSaleNote }}</i>
               </h6>
             </div>
 
@@ -157,21 +161,27 @@
 
             <div class="row mb-4">
               <div class="col-12 col-md mt-3 mt-lg-0">
-                <label for="company-contact-person" class="form-label">Contact person</label>
+                <label for="company-contact-person" class="form-label">{{
+                  fields?.contactPerson.label
+                }}</label>
                 <h5 class="inactive-control">{{ company.ContactName }}</h5>
               </div>
               <div class="col-12 col-md mt-3 mt-lg-0">
-                <label for="company-email" class="form-label">Contact email</label>
+                <label for="company-email" class="form-label">{{
+                  fields?.contactEmail.label
+                }}</label>
                 <h5 class="inactive-control">{{ company.ContactEmail }}</h5>
               </div>
               <div class="col-12 col-md mt-3 mt-lg-0">
-                <label for="company-contact-role" class="form-label">Role</label>
+                <label for="company-contact-role" class="form-label">{{
+                  fields?.role.label
+                }}</label>
                 <h5 class="inactive-control">{{ company.ContactPersonRole }}</h5>
               </div>
             </div>
           </div>
           <div class="modal-footer">
-            <button type="sumbit" class="btn btn-primary">Save</button>
+            <button type="sumbit" class="btn btn-primary">{{fields?.btnText}}</button>
           </div>
         </Form>
       </div>
@@ -181,12 +191,15 @@
 <script>
 import { Form, Field, ErrorMessage } from 'vee-validate'
 import * as yup from 'yup'
+import RichTextComponent from '../RichTextComponent.vue'
+import { getOrganisationSizesQuery } from '@/graphs/companySizesGraph';
 export default {
   name: 'EditCompanyModal',
   components: {
     Form,
     Field,
     ErrorMessage,
+    RichTextComponent,
   },
   emits: ['updateOrganisation'],
   props: {
@@ -196,6 +209,7 @@ export default {
         return {}
       },
     },
+    fields: {},
   },
   data() {
     return {
@@ -211,19 +225,38 @@ export default {
         Country: null,
         OrganisationSurveyId: null,
         DeliveryCountries: [],
+        companySizes:[],
       },
       loaders: {},
       countries: [],
-      companySizes: ['Micro (1–9)', 'Small (10–49)', 'Medium (50–249)', 'Large (250+)'],
+      companySizes: [],
       activitySectors: [],
       deliveryCountries: [],
     }
   },
   methods: {
-    ShowDomains(){
-      $('#editCompanyModal').modal('hide');
+    async GetOrganisationSizesSquidex() {
+      const lang = this.$utils.getCookie()
+      const query = getOrganisationSizesQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findOrganisationSizesSingleton
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          cleanData = this.$utils.transformImageFields(cleanData)
+          this.companySizes = cleanData?.data?.sizes
+          const obj = this.companySizes?.find((item) => item.size === this.company.CompanySize)
+          this.company.CompanySize = obj || null
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
+    ShowDomains() {
+      $('#editCompanyModal').modal('hide')
       this.$router.push({
-        name:'domains'
+        name: 'domains',
       })
     },
     GetActivitySectors() {
@@ -275,7 +308,7 @@ export default {
         Name: this.company.Name,
         Domain: this.company.Domain,
         ActivitySectors: this.company.ActivitySectors.map((item) => item.Id),
-        CompanySize: this.company.CompanySize,
+        CompanySize: this.company.CompanySize?.size,
         CountryId: this.company.Country.Id,
         DeliveryCountries: this.company.DeliveryCountries.map((item) => item.Id),
       }
@@ -285,7 +318,7 @@ export default {
           this.$emit('updateOrganisation')
           $('#editCompanyModal').modal('hide')
           this.$store.commit('SET_LOADER', false)
-          this.$utils.ToastNotify('success', 'Company has been edited')
+          this.$utils.ToastNotify('success', this.fields?.confirmMessage)
         })
         .catch(() => {
           this.$store.commit('SET_LOADER', false)
@@ -296,6 +329,7 @@ export default {
   watch: {
     copyCompany(newVal, oldVal) {
       this.company = JSON.parse(JSON.stringify(newVal))
+      this.GetOrganisationSizesSquidex()
     },
   },
   computed: {
@@ -303,10 +337,9 @@ export default {
       return yup.object({
         companyName: yup
           .string()
-          .required('This field is required'),
-          // .min(3, 'Minimum 3 characters')
-          // .max(500, 'Maximum 500 characters'),
-        // domain: yup.string().required('This field is required').url('Invalid URL'),
+          .required(this.fields?.validations?.companyName?.requiredField)
+          .min(3, this.fields?.validations?.companyName?.minValueRequired)
+          .max(500, this.fields?.validations?.companyName?.maxValueRequired),
         domain: yup
           .string()
           .nullable()
@@ -323,15 +356,20 @@ export default {
             }
             return currentValue
           })
-          .required('This field is required')
-          .url('Invalid URL'),
-        country: yup.object().required('This field is required'),
-        companySize: yup.string().required('This field is required'),
+          .required(this.fields?.validations?.websiteUrl?.requiredField)
+          .url(this.fields?.validations?.websiteUrl?.invalidUrl),
+        country: yup.object().required(this.fields?.validations?.country?.requiredField),
+        companySize: yup
+          .object()
+          .required(this.fields?.validations?.companySize?.requiredField),
         activitySectors: yup
           .array()
-          .min(1, 'Select at least one sector')
-          .required('This field is required'),
-        deliveryCountries: yup.array().min(1, 'Select a country').required('Select a country'),
+          .min(1, this.fields?.validations?.businessSectors?.selectAtLeastOneElement)
+          .required(this.fields?.validations?.businessSectors?.requiredField),
+        deliveryCountries: yup
+          .array()
+          .min(1, this.fields?.validations?.countriesWhereSale?.selectCountry)
+          .required(this.fields?.validations?.countriesWhereSale?.selectCountry),
       })
     },
   },

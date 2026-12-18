@@ -1,5 +1,5 @@
 <template>
-  <div class="top-menu px-5">
+  <div class="top-menu justify-content-between px-5">
     <router-link
       :to="{
         name: 'home',
@@ -8,7 +8,7 @@
       <img src="@/assets/images/logo-small.svg" alt="logo-occtet" />
     </router-link>
 
-    <div class="container"></div>
+     <LanguageDropdownComponent v-if="!this.$store.state.user?.UserRoles?.includes('Admin')"></LanguageDropdownComponent>
   </div>
   <div class="mobile-menu">
     <router-link
@@ -18,11 +18,16 @@
     >
       <img src="@/assets/images/logo-small.svg" alt="logo-occtet" />
     </router-link>
+    <LanguageDropdownComponent v-if="!this.$store.state.user?.UserRoles?.includes('Admin')"></LanguageDropdownComponent>
   </div>
 </template>
 <script>
+import LanguageDropdownComponent from './LanguageDropdownComponent.vue';
 export default {
   name: '',
+  components:{
+    LanguageDropdownComponent
+  },
   data() {
     return {}
   },
@@ -51,7 +56,7 @@ export default {
   justify-content: space-between;
   position: absolute;
   top: 0px;
-  z-index: 1;
+  z-index: 2;
   padding-left: 20px;
   padding-right: 20px;
 }

@@ -24,18 +24,11 @@ namespace exp.Backend.Controller
 
             return Ok(result);
         }
-        [HttpPost("getCountOrganisationsByCRAScope")]
-        public IActionResult GetCountOrganisationsByCRAScope(ReportFilterViewModel filter)
-        {
-            var result = _reportService.GetCountOrganisationsByCRAScope(filter);
-
-            return Ok(result);
-        }
        
         [HttpPost("getOrganizationsRgistersOnTime")]
         public IActionResult GetOrganizationsRgistersOnTime(ReportFilterViewModel filter)
         {
-            var result = _reportService.GetOrganizationsRgistersOnTime(filter);
+            var result = _reportService.GetOrganizationsRegistersOnTime(filter);
 
             return Ok(result);
         }
@@ -78,6 +71,13 @@ namespace exp.Backend.Controller
         public IActionResult GetAwarenessurveyReport(ReportFilterViewModel filter)
         {
             var result = _reportService.GetAwarenessSurveyReport(filter);
+
+            return Ok(result);
+        }
+        [HttpPost("getCollectionSurveyReport")]
+        public async Task<IActionResult> GetCollectionSurveyReport(ReportFilterViewModel filter)
+        {
+            var result = await _reportService.GetCollectionSurveyReport(filter);
 
             return Ok(result);
         }

@@ -1,0 +1,29 @@
+export const getAccessCodeQuery = (lang = 'en') => `
+{
+  findAccessCodeSingleton{
+    data{
+      title{
+        ${lang}
+      }
+      companyName{
+        ${lang}
+      }
+      companyVat{
+        ${lang}
+      }
+      message{
+        ${lang}
+      }
+      btnText{
+        ${lang}
+      }
+      btnText2{
+        ${lang}
+      }
+      grantedAccess{
+        ${lang}
+      }
+    }
+  }
+}
+`

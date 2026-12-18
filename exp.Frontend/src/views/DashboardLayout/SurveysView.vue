@@ -1,15 +1,16 @@
 <template>
   <div class="blue-bg">
     <div class="container-text m-auto">
-      <h1 class="title pt-80-px">
-        CRA Compliance: <br />Is your company aligned with the requirements?
-      </h1>
+      <RichTextComponent
+        class="pt-80-px"
+        :text="dataSquidex?.title?.textContent"
+      ></RichTextComponent>
 
       <div class="custom dropdown mt-40-px mx-3 mx-xl-0" ref="dropdownInputAi">
         <input
           data-bs-toggle="dropdown"
           aria-expanded="false"
-          placeholder="Oxy is Ready to Help You"
+          :placeholder="dataSquidex?.dropdownQuestions?.placeholder"
           v-model="filter.SearchText"
           @keydown.enter="SendQuestionToOxy()"
           type="text"
@@ -22,301 +23,291 @@
           alt=""
         />
 
-        <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton1" role="menu">
-          <h6 class="dropdown-category">Recommendations</h6>
+        <ul
+          class="dropdown-menu"
+          aria-labelledby="dropdownMenuButton1"
+          role="menu"
+          v-for="section in dataSquidex?.dropdownQuestions?.itemsDropdown"
+        >
+          <h6 class="dropdown-category">{{ section.title }}</h6>
           <div
-            @click="OpenModalSeeQuestion(option)"
+            @click="OpenModalSeeQuestion(option?.data?.answer?.textContent, option?.data?.question)"
             class="question"
-            v-for="option in options.recommendations"
+            v-for="option in section?.items"
             :key="option"
           >
             <div>
               <img src="@/assets/images/dropdown-star.svg" alt="" />
-              {{ option.Name }}
+              {{ option?.data?.question }}
             </div>
             <img src="@/assets/images/dropdown-arrow.svg" alt="" />
           </div>
           <hr />
-          
         </ul>
       </div>
     </div>
-    <div class="container-lg px-4 px-md-5 white-box position-relative">
-      <img class="blue-form-desktop" src="@/assets/images/surveys-blue-form.svg" alt="" />
-      <img class="blue-form-mobile" src="@/assets/images/blue-form-mobile.png" alt="" />
-      <div class="row w-100">
-        <div class="col-12 col-md-6 z-index-1 text-center text-md-start">
-          <h3>Your Guide to CRA Compliance</h3>
-          <h4 class="mt-2">A quick introduction to CRA and the steps needed to stay compliant.</h4>
-          <router-link
-            :to="{ name: 'craDetails' }"
-            class="btn btn-primary btn-md mt-4 fit-content mx-auto mx-md-0"
-            >View details</router-link
+    <div class="container-lg px-3">
+      <div class="white-box position-relative px-4 px-md-5">
+        <img
+          class="blue-form-desktop d-none d-md-block"
+          src="@/assets/images/surveys-blue-form.png"
+          alt=""
+        />
+        <!-- <img class="blue-form-mobile" src="@/assets/images/blue-form-mobile.png" alt="" /> -->
+        <div class="row w-100 mx-0">
+          <div
+            class="col-12 col-md-4 z-index-1 d-flex flex-column align-items-center align-items-md-start justify-content-between mb-4 mb-md-0"
           >
-        </div>
-        <div class="col-12 col-md-6 text-center">
-          <img class="girl-image" src="@/assets/images/surveys-girl-image.svg" alt="" />
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="container-lg mt-4 p-se-20-px">
-    <div class="row flex">
-      <div class="col-12 col-xl-6 ps-xl-5">
-        <StepsComponent activeStep="step 1"></StepsComponent>
-        <h1 class="title">Survey for SMEs on CRA Compliance</h1>
-        <h4>
-          <p>
-            This survey is intended for SMEs and FOSS contributors to help determine whether their
-            products or activities fall within the scope of the EU Cyber Resilience Act (CRA). By
-            completing it, you’ll gain insight into your responsibilities and contribute to
-            identifying areas where further guidance or tools are needed.
-          </p>
-        </h4>
-      </div>
-      <div
-        class="col-12 col-xl-6 d-flex justify-content-center align-items-md-center h-100 mt-5 mt-xl-0 col-min-height"
-      >
-        <div class="position-relative">
-          <img
-            class="img-section d-md-none"
-            src="@/assets/images/surveys-step-mobile-11.webp"
-            alt=""
-          />
-          <img
-            class="img-section d-none d-md-block"
-            src="@/assets/images/surveys-step-11.webp"
-            alt=""
-          />
-          <div class="absolute-btns">
-            <div class="row">
-              <div class="col-6 d-flex flex-column justify-content-end">
-                <div v-if="FindSurvey(3)?.NumberOfFinishedSurveys > 0">
-                  <h6 class="fw-600 mb-12-px color-N-700">
-                    {{ FindSurvey(3)?.NumberOfFinishedSurveys }} completed
-                  </h6>
-                  <router-link
-                    :to="{
-                      name: 'surveys-by-category',
-                      params: {
-                        surveyId: FindSurvey(3)?.Id,
-                        categorySurvey: FindSurvey(3)?.Name,
-                      },
-                    }"
-                    class="btn btn-secondary btn-md w-100"
-                    type="button"
-                    >See history</router-link
-                  >
-                </div>
-              </div>
-              <div class="col-6 d-flex flex-column justify-content-end h-100 mt-3">
-                <h6 class="fw-600 mb-12-px color-N-700">
-                  {{
-                    FindSurvey(3)?.ProgressedSurveyId ? 'Pending completion' : 'Start new survey'
-                  }}
-                </h6>
-                <router-link
-                  v-if="FindSurvey(3)?.ProgressedSurveyId"
-                  :to="{
-                    name: 'survey',
-                    params: {
-                      surveyId: FindSurvey(3)?.ProgressedSurveyId,
-                      surveyName: FindSurvey(3)?.Name,
-                      categorySurveyId: 3,
-                    },
-                  }"
-                  class="btn btn-primary btn-md w-100"
-                  type="button"
-                >
-                  Continue
-                </router-link>
-                <button
-                  v-else
-                  @click="StartSurvey(FindSurvey(3)?.Id, FindSurvey(3)?.Name, 3)"
-                  class="btn btn-primary btn-md w-100"
-                  type="button"
-                >
-                  Start
-                </button>
-              </div>
+            <div class="text-center text-md-start">
+              <h3>{{ dataSquidex?.card?.title }}</h3>
+              <RichTextComponent
+                class="mt-2"
+                :text="dataSquidex?.card?.text?.textContent"
+              ></RichTextComponent>
             </div>
+
+            <router-link
+              :to="{ name: 'craDetails' }"
+              class="btn btn-info btn-md fit-content mx-auto mx-md-0"
+              >{{ dataSquidex?.card?.btn?.plainText }}</router-link
+            >
+          </div>
+          <div class="col-12 col-md-4 text-center position-relative">
+            <img class="girl-image" src="@/assets/images/surveys-girl-image.svg" alt="" />
+          </div>
+          <div
+            class="col-12 col-md-4 z-index-1 d-flex flex-column align-items-center align-items-md-end justify-content-between mt-4 mt-md-0"
+          >
+            <div class="d-flex flex-column align-items-center align-items-md-end">
+              <h3>{{ surveyDetails?.Name }}</h3>
+              <!-- {{ surveyDetails }} -->
+              <h4 class="mt-2 text-truncate-2" :title="surveyDetails?.Description">
+                {{ surveyDetails?.Description }}
+              </h4>
+            </div>
+
+            <button
+              type="button"
+              @click="OpenModalSurvey(surveyDetails?.SurveyVersionId)"
+              class="btn btn-primary btn-md mt-4 fit-content"
+            >
+              {{ btnTextDataCollectionDataSurvey }}
+            </button>
           </div>
         </div>
       </div>
     </div>
-    <hr />
   </div>
 
-  <div class="container-lg mt-4 p-se-20-px">
-    <div class="row flex">
-      <div
-        class="col-12 col-xl-6 d-flex justify-content-center align-items-md-center h-100 mt-5 mt-xl-0 col-min-height order-last order-xl-first"
-      >
-        <div class="position-relative">
-          <img
-            class="img-section d-md-none"
-            src="@/assets/images/surveys-step-2-mobile.webp"
-            alt=""
-          />
-          <img
-            class="img-section d-none d-md-block"
-            src="@/assets/images/surveys-step-2.webp"
-            alt=""
-          />
-          <div class="absolute-btns">
-            <div class="row">
-              <div class="col-6 d-flex flex-column justify-content-end">
-                <div v-if="FindSurvey(7)?.NumberOfFinishedSurveys > 0">
-                  <h6 class="fw-600 mb-12-px color-N-700">
-                    {{ FindSurvey(7)?.NumberOfFinishedSurveys }} completed
-                  </h6>
-                  <router-link
-                    :to="{
-                      name: 'surveys-by-category',
-                      params: {
-                        surveyId: FindSurvey(7)?.Id,
-                        categorySurvey: FindSurvey(7)?.Name,
-                      },
-                    }"
-                    class="btn btn-secondary btn-md w-100"
-                    type="button"
-                    >See history</router-link
-                  >
-                </div>
-              </div>
-              <div class="col-6 d-flex flex-column justify-content-end h-100 mt-3">
-                <h6 class="fw-600 mb-12-px color-N-700">
-                  {{
-                    FindSurvey(7)?.ProgressedSurveyId ? 'Pending completion' : 'Start new survey'
-                  }}
-                </h6>
-                <router-link
-                  v-if="FindSurvey(7)?.ProgressedSurveyId"
-                  :to="{
-                    name: 'survey',
-                    params: {
-                      surveyId: FindSurvey(7)?.ProgressedSurveyId,
-                      surveyName: FindSurvey(7)?.Name,
-                      categorySurveyId: 7,
-                    },
-                  }"
-                  class="btn btn-primary btn-md w-100"
-                  type="button"
-                >
-                  Continue
-                </router-link>
-                <button
-                  v-else
-                  @click="StartSurvey(FindSurvey(7)?.Id, FindSurvey(7)?.Name, 7)"
-                  class="btn btn-primary btn-md w-100"
-                  type="button"
-                >
-                  Start
-                </button>
-              </div>
-            </div>
+  <div class="container-lg mt-5" v-if="hasNewVersion">
+    <div class="card-blue w-100 d-flex align-items-center mt-4">
+      <img src="@/assets/images/corner-right-card-blue.png" class="corner-right" alt="" />
+      <img src="@/assets/images/corner-left-card-blue.png" class="corner-left" alt="" />
+
+      <div class="gap-3 align-items-center row">
+        <div class="col-auto d-none d-sm-block">
+          <img src="@/assets/images/robot-small.png" class="w-auto" alt="" />
+        </div>
+        <div class="col">
+          <div v-if="dataSquidex?.newSurveyVersionAvailable?.textContent">
+            <RichTextComponent
+              :text="dataSquidex?.newSurveyVersionAvailable?.textContent"
+            ></RichTextComponent>
           </div>
         </div>
       </div>
-      <div class="col-12 col-xl-6 ps-xl-5">
-        <StepsComponent activeStep="step 2"></StepsComponent>
-        <h1 class="title">Self-Qualification Questionnaire</h1>
-        <h4>
-          <p>
-            The purpose of this questionnaire is to assist SMEs in establishing the applicability of
-            the CRA, assessing the criticality of their products or services, and accessing
-            structured guidance on compliance and maturity assessment processes.
-          </p>
-        </h4>
-      </div>
     </div>
-    <hr />
   </div>
 
-  <div class="container-lg mt-4 p-se-20-px">
-    <div class="row flex">
-      <div class="col-12 col-xl-6 ps-xl-5">
-        <StepsComponent activeStep="step 3"></StepsComponent>
-        <h1 class="title">SMEs CRA Maturity Assesment</h1>
-        <h4>
-          <p>
-            This maturity assessment helps SMEs evaluate their technical readiness in relation to
-            the Cyber Resilience Act (CRA). It identifies strengths and weaknesses in current
-            practices, highlights areas that require improvement, and provides tailored guidance to
-            support continuous development toward compliance.
-          </p>
-        </h4>
-      </div>
-      <div
-        class="col-12 col-xl-6 d-flex justify-content-center align-items-md-center h-100 mt-5 mt-xl-0 col-min-height"
-      >
-        <div class="position-relative">
-          <img
-            class="img-section d-md-none"
-            src="@/assets/images/surveys-step-3-mobile.webp"
-            alt=""
-          />
-          <img
-            class="img-section d-none d-md-block"
-            src="@/assets/images/surveys-step-3.webp"
-            alt=""
-          />
-          <div class="absolute-btns">
-            <div class="row">
-              <div class="col-6 d-flex flex-column justify-content-end">
-                <div v-if="FindSurvey(8)?.NumberOfFinishedSurveys > 0">
-                  <h6 class="fw-600 mb-12-px color-N-700">
-                    {{ FindSurvey(8)?.NumberOfFinishedSurveys }} completed
+  <div v-for="(survey, index) in mainSurveys">
+    <div v-if="index % 2 === 0" class="container-lg mt-4 p-se-20-px">
+      <div class="row flex">
+        <div class="col-12 col-xl-6 ps-xl-5">
+          <StepsComponent
+            :activeStep="index + 1"
+            :total="surveys.Count - 1"
+            :stepName="dataSquidex.stepWord"
+          ></StepsComponent>
+          <h1 class="title">{{ survey.Name }}</h1>
+          <h4>
+            <p>
+              {{ survey.Description }}
+            </p>
+          </h4>
+        </div>
+
+        <div
+          class="col-12 col-xl-6 d-flex justify-content-center align-items-md-center h-100 mt-5 mt-xl-0 col-min-height"
+        >
+          <div class="position-relative w-100">
+            <img class="img-section" :src="$utils.ShowDynamicImage(survey?.Image)" alt="" />
+
+            <div class="absolute-btns">
+              <div class="row">
+                <div class="col-6 d-flex flex-column justify-content-end">
+                  <div v-if="survey?.NumberOfFinishedSurveys > 0">
+                    <h6 class="fw-600 mb-12-px color-N-700">
+                      {{ survey?.NumberOfFinishedSurveys }}
+                      {{ dataSquidex?.buttonsSurveys?.seeHistoryLabel }}
+                    </h6>
+                    <router-link
+                      :to="{
+                        name: 'surveys-by-category',
+                        params: {
+                          surveyId: survey?.Id,
+                          categorySurvey: survey?.Name,
+                        },
+                      }"
+                      class="btn btn-secondary btn-md w-100"
+                      type="button"
+                      >{{ dataSquidex?.buttonsSurveys?.seeHistoryBtn }}</router-link
+                    >
+                  </div>
+                </div>
+                <div class="col-6 d-flex flex-column justify-content-end h-100 mt-3">
+                  <h6
+                    class="fw-600 mb-12-px color-N-700"
+                    v-if="
+                      (survey?.NewVersion && survey?.ProgressedSurveyId) ||
+                      (survey?.NewVersion && !survey?.ProgressedSurveyId)
+                    "
+                  >
+                    {{ dataSquidex?.buttonsSurveys?.startNewVersionLabel }}
                   </h6>
+                  <h6 class="fw-600 mb-12-px color-N-700" v-else>
+                    {{
+                      survey?.ProgressedSurveyId
+                        ? dataSquidex?.buttonsSurveys?.continueLabel
+                        : dataSquidex?.buttonsSurveys?.startLabel
+                    }}
+                  </h6>
+
                   <router-link
+                    v-if="survey?.ProgressedSurveyId && !survey?.NewVersion"
                     :to="{
-                      name: 'surveys-by-category',
+                      name: 'survey',
                       params: {
-                        surveyId: FindSurvey(8)?.Id,
-                        categorySurvey: FindSurvey(8)?.Name,
+                        surveyId: survey?.ProgressedSurveyId,
+                        surveyName: survey?.Name,
+                        categorySurveyId: survey?.Id,
                       },
                     }"
-                    class="btn btn-secondary btn-md w-100"
+                    class="btn btn-primary btn-md w-100"
                     type="button"
-                    >See history</router-link
                   >
+                    {{ dataSquidex?.buttonsSurveys?.continueBtn }}
+                  </router-link>
+                  <button
+                    v-else
+                    @click="StartSurvey(survey?.SurveyVersionId, survey?.Name, survey?.Id)"
+                    class="btn btn-primary btn-md w-100"
+                    type="button"
+                  >
+                    {{ dataSquidex?.buttonsSurveys?.startBtn }}
+                  </button>
                 </div>
-              </div>
-              <div class="col-6 d-flex flex-column justify-content-end h-100 mt-3">
-                <h6 class="fw-600 mb-12-px color-N-700">
-                  {{
-                    FindSurvey(8)?.ProgressedSurveyId ? 'Pending completion' : 'Start new survey'
-                  }}
-                </h6>
-                <router-link
-                  v-if="FindSurvey(8)?.ProgressedSurveyId"
-                  :to="{
-                    name: 'survey',
-                    params: {
-                      surveyId: FindSurvey(8)?.ProgressedSurveyId,
-                      surveyName: FindSurvey(8)?.Name,
-                      categorySurveyId: 8,
-                    },
-                  }"
-                  class="btn btn-primary btn-md w-100"
-                  type="button"
-                >
-                  Continue
-                </router-link>
-                <button
-                  v-else
-                  @click="StartSurvey(FindSurvey(8)?.Id, FindSurvey(8)?.Name, 8)"
-                  class="btn btn-primary btn-md w-100"
-                  type="button"
-                >
-                  Start
-                </button>
               </div>
             </div>
           </div>
         </div>
       </div>
+      <hr />
     </div>
+
+    <div v-else class="container-lg mt-4 p-se-20-px">
+      <div class="row flex">
+        <div
+          class="col-12 col-xl-6 d-flex justify-content-center align-items-md-center h-100 mt-5 mt-xl-0 col-min-height order-last order-xl-first"
+        >
+          <div class="position-relative w-100">
+            <img class="img-section" :src="$utils.ShowDynamicImage(survey?.Image)" alt="" />
+
+            <div class="absolute-btns">
+              <div class="row">
+                <div class="col-6 d-flex flex-column justify-content-end h-100 mt-3">
+                  <div v-if="survey?.NumberOfFinishedSurveys > 0">
+                    <h6 class="fw-600 mb-12-px color-N-700">
+                      {{ survey?.NumberOfFinishedSurveys }}
+                      {{ dataSquidex?.buttonsSurveys?.seeHistoryLabel }}
+                    </h6>
+                    <router-link
+                      :to="{
+                        name: 'surveys-by-category',
+                        params: {
+                          surveyId: survey?.Id,
+                          categorySurvey: survey?.Name,
+                        },
+                      }"
+                      class="btn btn-secondary btn-md w-100"
+                      type="button"
+                      >{{ dataSquidex?.buttonsSurveys?.seeHistoryBtn }}</router-link
+                    >
+                  </div>
+                </div>
+                <div class="col-6 d-flex flex-column justify-content-end h-100 mt-3">
+                  <h6
+                    class="fw-600 mb-12-px color-N-700"
+                    v-if="
+                      (survey?.NewVersion && survey?.ProgressedSurveyId) ||
+                      (survey?.NewVersion && !survey?.ProgressedSurveyId)
+                    "
+                  >
+                    {{ dataSquidex?.buttonsSurveys?.startNewVersionLabel }}
+                  </h6>
+                  <h6 class="fw-600 mb-12-px color-N-700" v-else>
+                    {{
+                      survey?.ProgressedSurveyId
+                        ? dataSquidex?.buttonsSurveys?.continueLabel
+                        : dataSquidex?.buttonsSurveys?.startLabel
+                    }}
+                  </h6>
+                  <router-link
+                    v-if="survey?.ProgressedSurveyId && !survey?.NewVersion"
+                    :to="{
+                      name: 'survey',
+                      params: {
+                        surveyId: survey?.ProgressedSurveyId,
+                        surveyName: survey?.Name,
+                        categorySurveyId: survey?.Id,
+                      },
+                    }"
+                    class="btn btn-primary btn-md w-100"
+                    type="button"
+                  >
+                    {{ dataSquidex?.buttonsSurveys?.continueBtn }}
+                  </router-link>
+                  <button
+                    v-else
+                    @click="StartSurvey(survey?.SurveyVersionId, survey?.Name, survey?.Id)"
+                    class="btn btn-primary btn-md w-100"
+                    type="button"
+                  >
+                    {{ dataSquidex?.buttonsSurveys?.startBtn }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-xl-6 ps-xl-5">
+          <StepsComponent
+            :activeStep="index + 1"
+            :total="surveys.Count"
+            :stepName="dataSquidex.stepWord"
+          ></StepsComponent>
+          <h1 class="title">{{ survey.Name }}</h1>
+          <h4>
+            <p>
+              {{ survey.Description }}
+            </p>
+          </h4>
+        </div>
+      </div>
+      <hr />
+    </div>
+  </div>
+  <div class="container-lg px-3" v-if="surveys?.Items.length == 0 && loaders.areSurveysLoaded">
+    <NoContentSurveys></NoContentSurveys>
   </div>
   <SeeQuestionAnswerModalComponent
     @reset="ResetOcctetAnswer()"
@@ -324,22 +315,62 @@
     :oxyResponse="oxyResponse"
     :question="selectedQuestion"
   ></SeeQuestionAnswerModalComponent>
+  <SurveyModalComponent @getSurveys="GetSurveys" :surveyId="specialSurveyId"></SurveyModalComponent>
 </template>
 <script>
+import oxiStore from '@/store/oxi'
 import StepsComponent from '@/components/Others/Survey/StepsComponent.vue'
 import SeeQuestionAnswerModalComponent from '@/components/Modals/SeeQuestionAnswerModalComponent.vue'
+import RichTextComponent from '@/components/RichTextComponent.vue'
+import { getSurveysUserQuery } from '@/graphs/surveysUserGraph'
 import { Dropdown } from 'bootstrap'
+import NoContentSurveys from '@/components/noDataState/NoContentSurveys.vue'
+import SurveyModalComponent from '@/components/Modals/SurveyModalComponent.vue'
 export default {
   name: 'Surveys',
   components: {
     StepsComponent,
     SeeQuestionAnswerModalComponent,
+    RichTextComponent,
+    NoContentSurveys,
+    SurveyModalComponent,
+  },
+  computed: {
+    mainSurveys() {
+      return this.surveys?.Items.filter((item) => item.ContentTag != 'collection')
+    },
+    surveysWithNewVersion() {
+      return this.surveys?.Items?.filter((item) => item?.NewVersion) ?? []
+    },
+    hasNewVersion() {
+      return this.surveysWithNewVersion.length > 0
+    },
+    btnTextDataCollectionDataSurvey() {
+      const progress = this.surveyDetails?.ProgressedSurveyId
+      const newVersion = this.surveyDetails?.NewVersion
+      const nrFinished = this.surveyDetails?.NumberOfFinishedSurveys
+      if ((progress && newVersion) || (!progress && newVersion)) {
+        return this.dataSquidex?.dataCollectionNewVersionBtn
+      }
+
+      if ((progress && nrFinished === 0) || (progress && nrFinished > 0)) {
+        return this.dataSquidex?.dataColectionContinueBtn
+      }
+      if (!progress && nrFinished > 0) {
+        return this.dataSquidex?.dataCollectionFinishBtn
+      }
+
+      return this.dataSquidex?.dataColectionBtn
+    },
   },
   data() {
     return {
+      specialSurveyId: null,
+      surveyDetails: {},
+      dataSquidex: {},
       oxyResponse: false,
       filter: {
-        PageSize: 3,
+        PageSize: 4,
         PageNumber: 1,
         OrderBy: '',
         SearchText: '',
@@ -512,12 +543,41 @@ export default {
     }
   },
   methods: {
+    OpenModalSurvey(surveyId) {
+      this.$store.commit('SET_LOADER', true)
+      this.$axios
+        .post(`/api/Survey/startSurvey/${surveyId}`)
+        .then((response) => {
+          this.specialSurveyId = response.data
+          this.$store.commit('SET_LOADER', false)
+          $('#surveyModal').modal('show')
+        })
+        .catch((error) => {
+          this.$store.commit('SET_LOADER', false)
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+      const query = getSurveysUserQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findSurveysPageSingleton?.data
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          this.dataSquidex = cleanData
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     ResetOcctetAnswer() {
       if (this.abortController) {
         this.abortController.abort()
       }
-      this.selectedQuestion = null;
-      this.selectedAnswer = null;
+      this.selectedQuestion = null
+      this.selectedAnswer = null
     },
     ToggleDropdown() {
       const inputEl = this.$refs.dropdownInputAi
@@ -526,10 +586,9 @@ export default {
         dropdown.toggle()
       }
     },
-    FindSurvey(id) {
-      return this.surveys.Items.find((survey) => survey.Id == id)
-    },
+
     StartSurvey(surveyId, surveyName, categorySurveyId) {
+      // console.log(categorySurveyId, surveyName)
       this.$axios
         .post(`/api/Survey/startSurvey/${surveyId}`)
         .then((response) => {
@@ -586,6 +645,8 @@ export default {
         .post('/api/Survey/getOrganizationSurveys', body)
         .then((response) => {
           this.surveys = response.data
+          this.surveyDetails = this.surveys.Items.find((item) => item?.ContentTag == 'collection')
+
           this.loaders.areSurveysLoaded = true
         })
         .catch(() => {
@@ -593,50 +654,64 @@ export default {
           this.$utils.ToastNotifySomethingWentWrong()
         })
     },
-    OpenModalSeeQuestion(option) {
+    OpenModalSeeQuestion(text, question) {
       this.oxyResponse = false
-      this.selectedAnswer = option.Text
-      this.selectedQuestion = option.Name
+      this.selectedAnswer = text
+      this.selectedQuestion = question
       $('#seeQuestionAnswer').modal('show')
     },
     async SendQuestionToOxy() {
-      if (!this.filter.SearchText) return
-      this.oxyResponse = true
-      this.selectedQuestion = this.filter.SearchText
-      $('#seeQuestionAnswer').modal('show')
-      if (this.abortController) {
-        this.abortController.abort()
-      }
-      this.abortController = new AbortController()
+      const prompt =
+        this.dataSquidex?.askOxyQuestion?.msg1 +
+        this.filter.SearchText +
+        this.dataSquidex?.askOxyQuestion?.msg2
 
-      const obj = {
-        Prompt:
-          'Can you answer to this question related to cyber security  : ' +
-          this.filter.SearchText +
-          ' in a nice html and css format only with h3, h4, p and ul with li with spaces between sections and not send ```html\n',
-      }
-
-      try {
-        const response = await this.$axios.post(`/api/Assistent/sendMessage`, obj, {
-          signal: this.abortController.signal,
-        })
-        this.selectedAnswer = response.data
-      } catch (error) {
-        if (error.name === 'CanceledError' || error.name === 'AbortError') {
-        } else if (error.status == 429) {
-          this.selectedAnswer = 'Oxi can’t answer right now, please come back in a few minutes.'
-        } else {
-          this.$utils.ToastNotifySomethingWentWrong()
-        }
-      }
+      oxiStore.commit('PREPARE_OXI', {
+        introductionText: '',
+        title: this.filter.SearchText,
+        description: '',
+        prompt,
+      })
     },
   },
   created() {
+    this.GetHomeDataSquidex()
     this.GetSurveys()
   },
 }
 </script>
 <style scoped>
+.card-blue {
+  padding: 32px;
+  background: linear-gradient(138.2deg, #1f82be, #0a4a71);
+  box-shadow: 0 5px 12px 1px #78787833;
+  border-radius: 16px;
+  color: #fff;
+  font-size: 18px;
+  position: relative;
+  overflow: hidden;
+}
+.card-blue :deep(p:last-of-type) {
+  margin-bottom: 0px;
+}
+.card-blue div:first-of-type {
+  position: relative;
+  z-index: 1;
+}
+.card-blue .corner-right {
+  position: absolute;
+  z-index: 0;
+  top: 0px;
+  right: 0px;
+  height: 100%;
+}
+.card-blue .corner-left {
+  position: absolute;
+  z-index: 0;
+  top: 0px;
+  left: 0px;
+}
+
 .blue-bg {
   background-image: url('@/assets/images/surveys-blue-bg.webp');
   min-height: 600px;
@@ -648,7 +723,7 @@ export default {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: 30px;
+  bottom: 100px;
   width: 100%;
 }
 
@@ -676,7 +751,10 @@ export default {
   width: 100%;
 }
 
-@media (min-width: 530px) {
+@media (min-width: 380px) {
+  .absolute-btns {
+    bottom: 70px;
+  }
 }
 
 @media (min-width: 576px) {
@@ -795,7 +873,7 @@ export default {
   margin-top: 60px;
   min-height: 218px;
   box-shadow: 0px 12px 64px 0px rgba(100, 135, 158, 0.16);
-  padding: 40px 60px;
+  padding: 35px 60px;
   display: flex;
   align-items: center;
   position: relative;
@@ -812,7 +890,7 @@ h3 {
   position: absolute;
   height: 100%;
   right: 0px;
-  width: auto;
+  width: 50%;
 }
 
 .blue-form-mobile {
@@ -829,8 +907,16 @@ h3 {
 @media (min-width: 768px) {
   .girl-image {
     position: absolute;
-    right: 78px;
-    top: -13px;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
   }
+}
+
+.text-truncate-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 </style>

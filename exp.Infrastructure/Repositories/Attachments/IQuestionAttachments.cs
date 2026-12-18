@@ -3,8 +3,8 @@ using exp.Infrastructure.Repositories.Generic;
 
 namespace exp.Infrastructure.Repositories.Attachments
 {
-    public interface IQuestionAttachments : IGenericRepository<QuestionAttachment>
+    public interface IQuestionAttachments : IGenericRepository<QuestionAnnex>
     {
-        public IQueryable<QuestionAttachment> GetAttachments();
+        public IQueryable<QuestionAnnex> GetAttachments();
     }
 }

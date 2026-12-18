@@ -16,19 +16,24 @@ namespace exp.Infrastructure.Repositories.Organisations
         {
             return _context.Organisations
                 .Include(x => x.Country)
+                     .ThenInclude(x => x.CountryTranslations)
                 .Include(x => x.OrganisationSectors)
                     .ThenInclude(x => x.ActivitySector)
+                        .ThenInclude(x => x.ActivitySectorsTransalations)
                 .Include(x => x.DeliveryCountries)
-                    .ThenInclude(x => x.Country);
+                    .ThenInclude(x => x.Country)
+                        .ThenInclude(x => x.CountryTranslations);
         }
         public IQueryable<Organisation> GetAll()
         {
             return _context.Organisations
                 .Include(x => x.Country)
+                    .ThenInclude(x => x.CountryTranslations)
                 .Include(x => x.OrganisationSectors)
                     .ThenInclude(x => x.ActivitySector)
                 .Include(x => x.DeliveryCountries)
                     .ThenInclude(x => x.Country)
+                 .ThenInclude(x => x.CountryTranslations)
                  .Include(x => x.OrganisationSurveys);
         }
         public IQueryable<Organisation> GetDetails()

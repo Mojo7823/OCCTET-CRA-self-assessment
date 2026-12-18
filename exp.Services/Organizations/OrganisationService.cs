@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.Extensions.Configuration;
 using System.Net.Mail;
 using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 
 namespace exp.Services.Organisations
 {
@@ -38,7 +39,7 @@ namespace exp.Services.Organisations
             _activitySectorRepository = activitySectorRepository;
             _countryRepository = countryRepository;
             _vaultSettings = vaultSettings;
-            _dataProtector = dataProtectionProvider.CreateProtector("DataProtectionKey");
+            _dataProtector = dataProtectionProvider.CreateProtector("OCCTET.Survey.AnswerProtection");
             _userService = userService;
 
         }
@@ -81,7 +82,7 @@ namespace exp.Services.Organisations
                 status = "Pending";
                 try
                 {
-                    _emailService.SendMailRegister(true, organisation.ContactEmail, organisation.Vat, organisation.Name);
+                    await _emailService.SendMailRegister(true, organisation.ContactEmail, organisation.Vat, organisation.Name);
 
                 }
                 catch
@@ -101,11 +102,12 @@ namespace exp.Services.Organisations
                 status = "ConfirmEmail";
                 try
                 {
-                    _emailService.SendMailRegister(false, organisation.ContactEmail, organisation.Vat, organisation.Name, appUrl, createdOrganization.ConfirmEmailCode);
+                    await _emailService.SendMailRegister(false, organisation.ContactEmail, organisation.Vat, organisation.Name, appUrl, createdOrganization.ConfirmEmailCode);
                 }
-                catch
+                catch(Exception error)
                 {
                     await _organisationRepository.Delete(createdOrganization.Id);
+                    throw new Exception("Send email not working");
                 }
             }
             createdOrganization.DeliveryCountries = organisation.DeliveryCountries.Select(x => new DeliveryCountry
@@ -193,13 +195,11 @@ namespace exp.Services.Organisations
 
             await _organisationRepository.Update(organisation);
             string organizationName = System.Net.WebUtility.HtmlEncode(organisation.Name);
-
-            var bodyText = $"Here is your access code for {organizationName}:";
-            _emailService.SendEmailAccessCode(_dataProtector.Unprotect(organisation.ContactPersonEmail), appUrl!, _dataProtector.Unprotect(organisation.AccessCode), bodyText, organisation.Vat, organisation.Name);
+            await _emailService.SendEmailAccessCode(_dataProtector.Unprotect(organisation.ContactPersonEmail), appUrl!, _dataProtector.Unprotect(organisation.AccessCode), organisation.Vat, organisation.Name);
 
             return _dataProtector.Unprotect(organisation.AccessCode);
         }
-        public void ResendCode(string code)
+        public async Task ResendCode(string code)
         {
             var organisation = _organisationRepository.GetAllQuerable().FirstOrDefault(x => x.ConfirmEmailCode == code);
 
@@ -211,10 +211,9 @@ namespace exp.Services.Organisations
             var appUrl = _vaultSettings.ApplicationUrl;
 
             string organizationName = System.Net.WebUtility.HtmlEncode(organisation.Name);
-
             var bodyText = $"Here is your access code for {organizationName}:";
 
-            _emailService.SendEmailAccessCode(_dataProtector.Unprotect(organisation.ContactPersonEmail), appUrl!, _dataProtector.Unprotect(organisation.AccessCode), bodyText, organisation.Vat, organisation.Name);
+            await _emailService.SendEmailAccessCode(_dataProtector.Unprotect(organisation.ContactPersonEmail), appUrl!, _dataProtector.Unprotect(organisation.AccessCode), organisation.Vat, organisation.Name);
         }
 
         public void SendEmailToOwner(string organizationVat, string memberRequestEmail, string memberRequestName)
@@ -231,7 +230,7 @@ namespace exp.Services.Organisations
             _emailService.SendRequestForCodeEmail(_dataProtector.Unprotect(existOrganisation.ContactPersonEmail), memberRequestEmail, existOrganisation.Name, existOrganisation.Vat, appUrl!);
 
         }
-        public void AcceptMemberRequest(string memberRequestEmail, string vat, string accessCode)
+        public async Task AcceptMemberRequest(string memberRequestEmail, string vat, string accessCode)
         {
             var existOrganization = _organisationRepository.GetAllQuerable().FirstOrDefault(x => x.Vat == vat && x.ConfirmEmail == true);
 
@@ -246,8 +245,7 @@ namespace exp.Services.Organisations
 
             var appUrl = _vaultSettings.ApplicationUrl;
 
-            var bodyText = $"The owner has been granted access to {existOrganization.Name}. Here is your access code:";
-            _emailService.SendEmailAccessCode(memberRequestEmail, appUrl!, _dataProtector.Unprotect(existOrganization.AccessCode), bodyText, existOrganization.Vat, existOrganization.Name);
+            await _emailService.SendEmailAccessCode(memberRequestEmail, appUrl!, _dataProtector.Unprotect(existOrganization.AccessCode), existOrganization.Vat, existOrganization.Name);
 
         }
         public void ContactUs(ContactUsViewModel message)
@@ -286,7 +284,7 @@ namespace exp.Services.Organisations
         }
         public List<BaseViewModel> GetActivitySectors()
         {
-            var sectors = _activitySectorRepository.GetAllQuerable().Where(x => x.ActivitySectorId == null);
+            var sectors = _activitySectorRepository.GetAll().Where(x => x.ActivitySectorId == null);
 
             return sectors.Select(x => new BaseViewModel
             {
@@ -294,30 +292,30 @@ namespace exp.Services.Organisations
                 Id = x.Id,
             }).ToList();
         }
-        public async Task<List<BaseViewModel>> GetDeliveryCountries(string? searchText)
+        public List<BaseViewModel> GetDeliveryCountries(string? searchText)
         {
-            var countries = _countryRepository.GetAllQuerable().Where(x => x.IsEuropean == true);
+            var countries = _countryRepository.GetAll().Where(x => x.IsEuropean == true).AsEnumerable();
 
             if (!String.IsNullOrEmpty(searchText))
             {
                 countries = countries.Where(x => x.Name.ToLower().Contains(searchText.ToLower()));
             }
 
-            return await countries.OrderBy(x => x.Name).Select(x => new BaseViewModel
+            return countries.OrderBy(x => x.Name).Select(x => new BaseViewModel
             {
                 Name = x.Name,
                 Id = x.Id,
-            }).ToListAsync();
+            }).ToList();
         }
-        public async Task<List<BaseViewModel>> GetCountries()
+        public List<BaseViewModel> GetCountries()
         {
-            var countries = _countryRepository.GetAllQuerable();
+            var countries =  _countryRepository.GetAll().AsEnumerable();
 
-            return await countries.OrderBy(x => x.Name).Select(x => new BaseViewModel
+            return countries.OrderBy(x => x.Name).Select(x => new BaseViewModel
             {
                 Name = x.Name,
                 Id = x.Id,
-            }).ToListAsync();
+            }).ToList();
         }
 
         public Organisation ExistOrganisationByVat(string vat)

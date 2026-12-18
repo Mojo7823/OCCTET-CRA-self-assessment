@@ -25,11 +25,13 @@ import App from './App.vue'
 import router from './router'
 
 import { $axios } from './axios/axios-config'
+import scrollAnimate from './directives/scrollAnimate'
 
 const app = createApp(App)
 
 app.use(router)
 app.use(store)
+app.directive('scroll-animate', scrollAnimate)
 app.use(recaptchaPlugin)
 app.use(VueDOMPurifyHTML, {
   default: {

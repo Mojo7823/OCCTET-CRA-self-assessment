@@ -1,0 +1,23 @@
+export const getAccessRequestQuery = (lang = 'en') => `
+{
+  findAccessRequestSingleton{
+    data{
+      title{
+        ${lang}
+      }
+      companyName{
+        ${lang}
+      }
+      companyVat{
+        ${lang}
+      }
+      message{
+        ${lang}
+      }
+      btnText{
+        ${lang}
+      }
+    }
+  }
+}
+`

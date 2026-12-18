@@ -5,10 +5,13 @@ namespace exp.Services.Surveys
 {
     public interface ISurveyService
     {
-        Task<Survey> SurveyExist(int surveyId);
+        int GetLastVersionId(int surveyId);
+        SurveyVersion SurveyVersionExist(int surveyVersionId);
         Survey GetSurveyDetails(int surveyId);
-        List<GroupedSurveyDetailsViewModel> GetSurveys();
-        Task<GroupedSurveyDetailsViewModel> GetSurvey(int surveyId);
+        IQueryable<Survey> GetPublishedSurveys();
+        SurveyVersionsDetailsViewModel GetSurvey(int surveyId);
         List<AttachmentsDetailsViewModel> GetSurveyAttachments(int surveyId);
+        List<SurveyPublicDetailsViewModel> GetPublicDetailsSurveys();
+        List<BaseViewModel> GetPublishedSurveyVersions();
     }
 }

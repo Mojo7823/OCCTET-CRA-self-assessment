@@ -1,5 +1,6 @@
 <template>
   <div class="container-fluid">
+    <!-- {{ dataSquidex }} -->
     <div class="buttons-mobile">
       <button
         type="button"
@@ -60,7 +61,9 @@
     >
       <div class="offcanvas-header">
         <h5 class="flex gap-2" id="offcanvasRightLabel">
-          <img src="@/assets/images/survey-annexes.svg" alt="annexes" />Annexes
+          <img src="@/assets/images/survey-annexes.svg" alt="annexes" />{{
+            dataSquidex?.annexesBtn
+          }}
         </h5>
         <button
           type="button"
@@ -76,11 +79,11 @@
     <div class="w-100 d-flex">
       <div class="left-menu d-none d-lg-block">
         <div class="sticky-menu">
-          
           <span class="survey-status">
             <StatusSurveyComponent width="24" :status="survey.Status"></StatusSurveyComponent>
-            {{ survey.Status }}</span
+            {{ StatusSurvey(survey.Status) }}</span
           >
+          <!-- {{ dataSquidex }} -->
           <div
             v-for="(chapter, index) in chapters"
             :key="chapter.Id"
@@ -102,10 +105,9 @@
       </div>
       <div class="w-100">
         <div class="d-lg-none sticky-menu-mobile">
-        
           <span class="survey-status mb-0"
             ><StatusSurveyComponent width="24" :status="survey.Status"></StatusSurveyComponent
-            >{{ survey.Status }}</span
+            >{{ StatusSurvey(survey.Status) }}</span
           >
           <div class="d-flex justify-content-end gap-2">
             <button
@@ -114,7 +116,7 @@
               type="button"
               class="btn btn-secondary btn-sm"
             >
-              Save
+              {{ dataSquidex?.saveBtn }}
             </button>
             <button
               v-if="!survey.Submited"
@@ -123,7 +125,7 @@
               @click="SubmitSurvey()"
               ref="submitButtonDesktop1"
             >
-              Submit
+              {{ dataSquidex?.submitBtn }}
             </button>
           </div>
         </div>
@@ -143,7 +145,7 @@
                   type="button"
                   class="btn btn-secondary btn-md d-none d-lg-block"
                 >
-                  Save
+                  {{ dataSquidex?.saveBtn }}
                 </button>
 
                 <button
@@ -153,7 +155,7 @@
                   @click="SubmitSurvey()"
                   ref="submitButtonDesktop"
                 >
-                  Submit
+                  {{ dataSquidex?.submitBtn }}
                 </button>
               </div>
             </div>
@@ -173,8 +175,7 @@
         ></LoaderSurveyComponent>
         <div class="container-lg p-se-20-px">
           <h6 class="mt-5 mb-4 mb-lg-0 fs-13px" v-if="!survey.Submited">
-            * Please note that all questions in this form are required. We ask you to answer each
-            one carefully in order to help us gather complete and accurate information.
+            {{ dataSquidex?.allQuestionsRequiredMessage }}
           </h6>
         </div>
 
@@ -205,15 +206,17 @@
                     @getProgress="GetSectionsProgress"
                     :index="indexSectionQuestion + 1"
                     :disabledField="survey.Submited"
+                    :placeholder="dataSquidex?.textComponentPlaceholder"
                   />
                   <div :id="`validation-id-${question.Id}`">
                     <ValidationComponent
                       :answer="question.Answer"
                       :submitted="isFormSubmitted"
+                      :text="dataSquidex?.validation"
                     ></ValidationComponent>
                   </div>
                 </div>
-                <div v-if="question.Type === 'Check'">
+                <div v-if="question.Type === 'Single choice'">
                   <Check
                     :modelValue="question"
                     @update:modelValue="question = $event"
@@ -222,30 +225,17 @@
                     @openAnnex="OpenAnnex"
                     :index="indexSectionQuestion + 1"
                     :disabledField="survey.Submited"
+                    :other="dataSquidex?.check"
                   />
                   <div :id="`validation-id-${question.Id}`">
                     <ValidationComponent
                       :answer="question.Answer"
                       :submitted="isFormSubmitted"
+                      :text="dataSquidex?.validation"
                     ></ValidationComponent>
                   </div>
                 </div>
-                <div v-if="question.Type === 'Score'">
-                  <Score
-                    :modelValue="question"
-                    @update:modelValue="question = $event"
-                    @updateSurvey="UpdateSurveyAfterAnswer()"
-                    @getProgress="GetSectionsProgress"
-                    :index="indexSectionQuestion + 1"
-                    :disabledField="survey.Submited"
-                  ></Score>
-                  <div :id="`validation-id-${question.Id}`">
-                    <ValidationComponent
-                      :answer="question.Answer"
-                      :submitted="isFormSubmitted"
-                    ></ValidationComponent>
-                  </div>
-                </div>
+
                 <template v-if="question.SubSections && question.SubSections.length">
                   <div class="ms-lg-5">
                     <template v-for="(subsection, indexSub) in question.SubSections">
@@ -276,21 +266,24 @@
                                 @getProgress="GetSectionsProgress"
                                 :index="indexSub + 1"
                                 :disabledField="survey.Submited"
+                                :placeholder="dataSquidex?.textComponentPlaceholder"
                               />
                               <div :id="`validation-id-${subQuestion.Id}`">
                                 <ValidationComponent
                                   :answer="subQuestion.Answer"
                                   :submitted="isFormSubmitted"
+                                  :text="dataSquidex?.validation"
                                 ></ValidationComponent>
                               </div>
                             </div>
-                            <div v-if="subQuestion.Type === 'Check'">
+                            <div v-if="subQuestion.Type === 'Single choice'">
                               <Check
                                 :modelValue="subQuestion"
                                 @update:modelValue="subQuestion = $event"
                                 @updateSurvey="UpdateSurveyAfterAnswer()"
                                 @getProgress="GetSectionsProgress"
                                 @openAnnex="OpenAnnex"
+                                :other="dataSquidex?.check"
                                 :index="indexSubQuestion + 1"
                                 :disabledField="survey.Submited"
                               />
@@ -298,22 +291,7 @@
                                 <ValidationComponent
                                   :answer="subQuestion.Answer"
                                   :submitted="isFormSubmitted"
-                                ></ValidationComponent>
-                              </div>
-                            </div>
-                            <div v-if="subQuestion.Type === 'Score'">
-                              <Score
-                                :modelValue="subQuestion"
-                                @update:modelValue="subQuestion = $event"
-                                @updateSurvey="UpdateSurveyAfterAnswer()"
-                                @getProgress="GetSectionsProgress"
-                                :index="indexSubQuestion + 1"
-                                :disabledField="survey.Submited"
-                              ></Score>
-                              <div :id="`validation-id-${subQuestion.Id}`">
-                                <ValidationComponent
-                                  :answer="subQuestion.Answer"
-                                  :submitted="isFormSubmitted"
+                                  :text="dataSquidex?.validation"
                                 ></ValidationComponent>
                               </div>
                             </div>
@@ -355,21 +333,24 @@
                               @getProgress="GetSectionsProgress"
                               :index="indexQuestion + 1"
                               :disabledField="survey.Submited"
+                              :placeholder="dataSquidex?.textComponentPlaceholder"
                             />
                             <div :id="`validation-id-${question.Id}`">
                               <ValidationComponent
                                 :answer="question.Answer"
                                 :submitted="isFormSubmitted"
+                                :text="dataSquidex?.validation"
                               ></ValidationComponent>
                             </div>
                           </div>
-                          <div v-if="question.Type === 'Check'">
+                          <div v-if="question.Type === 'Single choice'">
                             <Check
                               :modelValue="question"
                               @update:modelValue="question = $event"
                               @updateSurvey="UpdateSurveyAfterAnswer()"
                               @getProgress="GetSectionsProgress"
                               @openAnnex="OpenAnnex"
+                              :other="dataSquidex?.check"
                               :index="indexQuestion + 1"
                               :disabledField="survey.Submited"
                             />
@@ -377,22 +358,7 @@
                               <ValidationComponent
                                 :answer="question.Answer"
                                 :submitted="isFormSubmitted"
-                              ></ValidationComponent>
-                            </div>
-                          </div>
-                          <div v-if="question.Type === 'Score'">
-                            <Score
-                              :modelValue="question"
-                              @update:modelValue="question = $event"
-                              @updateSurvey="UpdateSurveyAfterAnswer()"
-                              @getProgress="GetSectionsProgress"
-                              :index="indexQuestion + 1"
-                              :disabledField="survey.Submited"
-                            ></Score>
-                            <div :id="`validation-id-${question.Id}`">
-                              <ValidationComponent
-                                :answer="question.Answer"
-                                :submitted="isFormSubmitted"
+                                :text="dataSquidex?.validation"
                               ></ValidationComponent>
                             </div>
                           </div>
@@ -412,7 +378,7 @@
             class="btn btn-primary btn-md d-none d-lg-block"
             @click="SubmitSurvey()"
           >
-            Submit
+            {{ dataSquidex?.submitBtn }}
           </button>
         </div>
       </div>
@@ -426,7 +392,9 @@
           data-bs-target="#offCanvasAnnexDesktop"
           aria-controls="offCanvasAnnexDesktop"
         >
-          <img src="@/assets/images/survey-annexes.svg" alt="annexes" />Annexes
+          <img src="@/assets/images/survey-annexes.svg" alt="annexes" />{{
+            dataSquidex?.annexesBtn
+          }}
         </button>
       </div>
     </div>
@@ -439,7 +407,9 @@
     >
       <div class="offcanvas-header">
         <h5 class="flex gap-2" id="offcanvasRightLabel">
-          <img src="@/assets/images/survey-annexes.svg" alt="annexes" />Annexes
+          <img src="@/assets/images/survey-annexes.svg" alt="annexes" />{{
+            dataSquidex?.annexesBtn
+          }}
         </h5>
         <button
           type="button"
@@ -465,9 +435,10 @@ import Score from '@/components/Others/Survey/Score.vue'
 import ResultMessageComponent from '@/components/Others/Survey/ResultMessageComponent.vue'
 import LoaderSurveyComponent from '@/components/Others/loaders/LoaderSurveyComponent.vue'
 import LoaderTopInfoSurveyComponent from '@/components/Others/loaders/LoaderTopInfoSurveyComponent.vue'
-import { Offcanvas } from 'bootstrap'
+import { Offcanvas, Collapse } from 'bootstrap'
 import StatusSurveyComponent from '@/components/Others/Survey/StatusSurveyComponent.vue'
 import MenuSurveysComponent from '@/components/Others/MenuSurveysComponent.vue'
+import { getSurveyPageQuery } from '@/graphs/surveyPageGraph'
 export default {
   name: 'FirstSurvey',
   components: {
@@ -482,9 +453,11 @@ export default {
     Offcanvas,
     StatusSurveyComponent,
     MenuSurveysComponent,
+    Collapse,
   },
   data() {
     return {
+      dataSquidex: null,
       loaders: {},
       chapters: [],
       activeSection: 'null',
@@ -507,6 +480,32 @@ export default {
     }
   },
   methods: {
+    StatusSurvey(status) {
+      switch (status) {
+        case 'progress':
+          return this.dataSquidex?.progress?.inProgress
+        case 'finished':
+          return this.dataSquidex?.progress?.finished
+        case 'not_started':
+          return this.dataSquidex?.progress?.finished
+      }
+    },
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+
+      const query = getSurveyPageQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findSurveyPageSingleton?.data
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          this.dataSquidex = cleanData
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     OpenAnnex(annex, index) {
       if (window.innerWidth < 1400) {
         const offcanvasEl = document.getElementById('offCanvasMobileAnnexes')
@@ -573,7 +572,7 @@ export default {
         Questions: section.Questions.map((question) => ({
           ...question,
           Answer:
-            question.Type === 'Check' || question.Type === 'Score'
+            question.Type === 'Single choice'
               ? (question.Answers?.find((item) => item.Check) ?? null)
               : question.Answer,
         })),
@@ -582,12 +581,12 @@ export default {
       this.survey.Sections = this.survey.Sections.map((section) => {
         return {
           ...section,
-          SubSections: section.SubSection.filter((subs) => !subs.ParentId).map((subs) => ({
+          SubSections: section?.SubSection?.filter((subs) => !subs.ParentId).map((subs) => ({
             ...subs,
             Questions: subs.Questions.map((question) => ({
               ...question,
               Answer:
-                question.Type === 'Check' || question.Type === 'Score'
+                question.Type === 'Single choice'
                   ? (question.Answers?.find((item) => item.Check) ?? null)
                   : question.Answer,
             })),
@@ -601,7 +600,7 @@ export default {
           SubSections: [],
         }))
         const subsections = section.SubSection
-        if (subsections.length) {
+        if (subsections?.length) {
           subsections.forEach((subsec) => {
             const questionIndex = updatedQuestions.findIndex((q) => q.Id === subsec.ParentId)
             if (questionIndex !== -1) updatedQuestions[questionIndex].SubSections.push(subsec)
@@ -684,7 +683,7 @@ export default {
           this.ScrollToValidation(question.Id)
           return false
         }
-        if (question.Type == 'Check') {
+        if (question.Type == 'Single choice') {
           if (question.Answer?.Answer == 'Other' && !question.Answer.Mentions) {
             this.ScrollToValidation(question.Id)
             return false
@@ -698,7 +697,7 @@ export default {
                 this.ScrollToValidation(subQuestion.Id)
                 return false
               }
-              if (subQuestion.Type == 'Check') {
+              if (subQuestion.Type == 'Single choice') {
                 if (subQuestion.Answer?.Answer == 'Other' && !subQuestion.Answer.Mentions) {
                   this.ScrollToValidation(subQuestion.Id)
                   return false
@@ -715,7 +714,7 @@ export default {
               this.ScrollToValidation(question.Id)
               return false
             }
-            if (question.Type == 'Check') {
+            if (question.Type == 'Single choice') {
               if (question.Answer?.Answer == 'Other' && !question.Answer.Mentions) {
                 this.ScrollToValidation(question.Id)
                 return false
@@ -734,7 +733,17 @@ export default {
       }
       return true
     },
-    SubmitSurvey() {
+    async SubmitSurvey() {
+      const collapses = document.querySelectorAll('.collapse:not(.show)')
+      await Promise.all(
+        [...collapses].map(
+          (el) =>
+            new Promise((resolve) => {
+              el.addEventListener('shown.bs.collapse', () => resolve(), { once: true })
+              Collapse.getOrCreateInstance(el).show()
+            }),
+        ),
+      )
       if (!this.survey.Submited) {
         this.isFormSubmitted = true
         const isFormValid = this.ValidateAllSections(this.survey.Sections)
@@ -748,7 +757,7 @@ export default {
             .then((response) => {
               this.$store.commit('SET_LOADER', false)
               this.GetSurvey(this.$route.params.surveyId)
-              this.$utils.ToastNotify('success', 'Survey submitted!')
+              this.$utils.ToastNotify('success', this.dataSquidex?.surveySubmittedMsg)
               window.scrollTo({ top: 0, behavior: 'smooth' })
             })
             .catch(() => {
@@ -826,6 +835,7 @@ export default {
     })
   },
   async created() {
+    await this.GetHomeDataSquidex()
     const id = this.$route.params.surveyId
     this.GetSectionsProgress()
     await this.GetSurvey(id)
@@ -1124,10 +1134,6 @@ export default {
 
 .logo-occtet {
   width: 133px;
-}
-
-img:not(.logo-occtet) {
-  filter: invert(99%) sepia(1%) saturate(521%) hue-rotate(71deg) brightness(114%) contrast(112%);
 }
 
 .submit-bottom {

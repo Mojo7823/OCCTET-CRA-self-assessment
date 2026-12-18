@@ -15,12 +15,10 @@ namespace exp.Infrastructure.Repositories.ActivitySectors
 
         public IQueryable<ActivitySector> GetAll()
         {
-            return _context.ActivitySectors.Include(x => x.InverseActivitySectorNavigation);
-        }
-        public IQueryable<ActivitySector> GetForReports()
-        {
-            return _context.ActivitySectors.Include(x => x.OrganisationSectors)
-                                                   .ThenInclude(x => x.Organisation);
+            return _context.ActivitySectors
+                .Include(x => x.InverseActivitySectorNavigation)
+                    .ThenInclude(x => x.ActivitySectorsTransalations)
+                .Include(x => x.ActivitySectorsTransalations);
         }
     }
 }

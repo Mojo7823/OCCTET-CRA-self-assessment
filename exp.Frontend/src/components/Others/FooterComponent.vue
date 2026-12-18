@@ -1,3 +1,6 @@
+<script setup>
+import { version } from '../../../package.json'
+</script>
 <template>
   <div class="footer">
     <div class="container-lg">
@@ -8,7 +11,9 @@
               name: 'home',
             }"
           >
-            <img class="logo-occtet w-auto mt-3" src="@/assets/images/logo-small.svg" alt="" />
+            <span class="logo-occtet" :style="{ '--app-version': `'${version}'` }">
+              <img class="w-auto mt-3 logo-app" src="@/assets/images/logo-small.svg" alt="" />
+            </span>
           </router-link>
         </div>
         <div class="col-12 col-sm">
@@ -21,12 +26,9 @@
         </div>
       </div>
       <div class="row">
-        <div class="col pe-5">
+        <div class="col pe-lg-5">
           <h6 class="color-white mt-2 mt-lg-4 mt-sm-0">
-            OCCTET project has received funding from the Digital Europe Programme (DIGITAL), under
-            grant agreement number: 101190474. The content does not necessarily reflect the views of
-            the European Commission. The European Commission is not liable for any use that may be
-            made of the information contained herein.
+            <RichTextComponent :text="dataSquidex?.text.textContent"></RichTextComponent>
           </h6>
         </div>
       </div>
@@ -34,14 +36,60 @@
   </div>
 </template>
 <script>
+import { getFooterQuery } from '@/graphs/footerGraph'
+import RichTextComponent from '../RichTextComponent.vue'
 export default {
   name: '',
   data() {
-    return {}
+    return {
+      dataSquidex: null,
+      loaders: {},
+    }
+  },
+  components: {
+    RichTextComponent,
+  },
+  methods: {
+    async GetFooterItems() {
+      const lang = this.$utils.getCookie()
+      const query = getFooterQuery(lang)
+      this.loaders.isSquidexDataLoaded = false
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findFooterSingleton?.data
+          //remove language
+
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          cleanData = this.$utils.transformImageFields(cleanData)
+          this.dataSquidex = cleanData
+          this.loaders.isSquidexDataLoaded = true
+        })
+        .catch((error) => {
+          this.loaders.isSquidexDataLoaded = true
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
+  },
+  created() {
+    this.GetFooterItems()
   },
 }
 </script>
 <style scoped>
+.logo-occtet {
+  position: relative;
+  display: block;
+}
+.logo-occtet::after {
+  position: absolute;
+  content: var(--app-version);
+  bottom: -6px;
+  right: 0;
+  color: white;
+  font-size: 11px;
+  display: block;
+}
 .footer {
   background-color: var(--neutral-900);
   min-height: 136px;
@@ -49,7 +97,7 @@ export default {
   width: 100%;
 }
 
-img:not(.logo-occtet) {
+img:not(.logo-app) {
   filter: invert(99%) sepia(1%) saturate(521%) hue-rotate(71deg) brightness(114%) contrast(112%);
 }
 @media (max-width: 576px) {

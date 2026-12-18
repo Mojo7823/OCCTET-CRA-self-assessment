@@ -1,32 +1,33 @@
 <template>
+  <!-- {{ this.$store.state?.breadCrumb }} -->
   <RouterView />
-   <GlobalLoaderComponent v-if="$store.state.isLoading == true"></GlobalLoaderComponent>
-
+  <GlobalLoaderComponent v-if="$store.state.isLoading == true"></GlobalLoaderComponent>
 </template>
-<script >
-import { RouterLink, RouterView } from 'vue-router';
-import GlobalLoaderComponent from './components/Others/loaders/GlobalLoaderComponent.vue';
-export default{
-    name:"",
-    components:{
-      GlobalLoaderComponent, 
-    },
-    data(){
-        return{
-            
-        }
-    },
-    mounted() {
-    document.addEventListener("DOMContentLoaded", function () {
-      document.addEventListener("hide.bs.modal", function (event) {
-        if (document.activeElement) {
-          document.activeElement.blur();
-        }
-      });
-    });
+<script>
+import { RouterLink, RouterView } from 'vue-router'
+import GlobalLoaderComponent from './components/Others/loaders/GlobalLoaderComponent.vue'
+export default {
+  name: '',
+  components: {
+    GlobalLoaderComponent,
   },
+  data() {
+    return {}
+  },
+  mounted() {
+    document.addEventListener('DOMContentLoaded', function () {
+      document.addEventListener('hide.bs.modal', function (event) {
+        if (document.activeElement) {
+          document.activeElement.blur()
+        }
+      })
+    })
+  },
+  async created(){
+      await this.$store.dispatch('fetchBreadcrumbs')
+      await this.$store.dispatch('fetchToastMsg')
+  }
 }
-
 </script>
 
 <style scoped></style>

@@ -28,4 +28,6 @@ public partial class VwOrganisationResult
     public int? ActivitySectorId { get; set; }
 
     public string? ActivitySectorName { get; set; }
+
+    public string? SurveyContentTag { get; set; }
 }

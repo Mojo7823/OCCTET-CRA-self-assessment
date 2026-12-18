@@ -1,4 +1,11 @@
 <template>
+  <div class="row ps-3 mt-5 gx-2">
+    <div v-for="item in surveyVersions" class="col-auto">
+      <div @click="RefreshChart(item)" class="tab" :class="{ active: item == filter.Version }">
+        V{{ item.Name }}
+      </div>
+    </div>
+  </div>
   <div class="white-box py-4">
     <div class="row container-score">
       <div class="col-12 col-xxl">
@@ -7,6 +14,7 @@
           {{ item.Category }} <span>{{ item.Result }}</span>
         </h6>
       </div>
+
       <div v-if="report?.TotalScore != 'NaN'" class="col-12 col-xxl-auto px-5">
         <div class="score">
           <img width="1" class="rotate-90" src="@/assets/images/bar-result-1.svg" alt="" />
@@ -95,13 +103,19 @@
 </template>
 <script>
 import ApexCharts from 'vue3-apexcharts'
+import { boolean } from 'yup'
 export default {
   name: '',
   components: {
     ApexCharts,
   },
+  emits: ['refreshChart'],
   data() {
     return {
+      filter: {
+        Version: null,
+      },
+      surveyVersions: [],
       key: 0,
       series: [],
       chartOptions: {
@@ -263,6 +277,10 @@ export default {
       type: Number,
       default: 4,
     },
+    reportsPage: {
+      type: Boolean,
+      default: false,
+    },
   },
   computed: {
     percentage() {
@@ -279,6 +297,25 @@ export default {
     },
   },
   methods: {
+    RefreshChart(item) {
+      this.filter.Version = item
+      this.$emit('refreshChart', this.filter.Version.Id)
+    },
+    GetPublishedSurveyVersions() {
+      this.$axios
+        .get(`/api/Survey/getPublishedSurveyVersions`)
+        .then((response) => {
+          this.surveyVersions = response.data
+          if (!this.filter.Version) {
+            this.filter.Version = this.surveyVersions.reduce((max, current) => {
+              return current.Name > max.Name ? current : max
+            })
+          }
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     SplitText(str, maxLen = 20) {
       const words = str.split(' ')
       const lines = []
@@ -338,31 +375,33 @@ export default {
       }
     },
   },
-  mounted() {},
+  created() {
+    this.GetPublishedSurveyVersions()
+  },
   watch: {
     report: {
       handler(newVal) {
         this.series = [
           {
             Name: 'Series 1',
-            data: newVal.DefaultResult.map((item) => item.Result),
+            data: newVal.OrganisationResult?.map((item) => item.DefaultResult),
           },
           {
             Name: 'Series 2',
-            data: newVal.OrganisationResult.map((item) => item.Result),
+            data: newVal.OrganisationResult?.map((item) => item.Result),
           },
         ]
-        const unformattedCategories = newVal.OrganisationResult.map((item) => [
+        const unformattedCategories = newVal.OrganisationResult?.map((item) => [
           item.Category,
           `${item.Result}/4`,
         ])
-        const formattedCategories = unformattedCategories.map((category) => {
+        const formattedCategories = unformattedCategories?.map((category) => {
           const [label, ...rest] = category
           const splitLabel = this.SplitText(label, 20)
           return [...splitLabel, ...rest]
         })
 
-        const labelColorCount = formattedCategories.length
+        const labelColorCount = formattedCategories?.length
         const labelColors = Array(labelColorCount).fill('#14181F')
         this.$refs.radialChart.updateSeries(this.series)
         this.$refs.radialChart.updateOptions(
@@ -460,5 +499,23 @@ h3 {
   position: absolute;
   bottom: 0px;
   right: 0px;
+}
+
+.tab {
+  padding: 8px 40px;
+  background-color: #ffffff;
+  font-weight: 600;
+  border-radius: 12px 12px 0px 0px;
+  cursor: pointer;
+  transition: all 0.3s;
+  color: var(--neutral-400);
+  border-top: 4px solid transparent;
+}
+.tab.active {
+  background-color: #ffffff;
+  position: relative;
+  z-index: 100;
+  color: var(--primary-400);
+  border-top: 4px solid var(--primary-300);
 }
 </style>

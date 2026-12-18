@@ -2,18 +2,28 @@
   <div class="container-fluid">
     <div class="container mt-4">
       <div class="container p-0">
+        <!-- {{ dataSquidex }} -->
         <div class="flex-between-center mb-4">
           <h2 class="color-N-900 fw-600 roboto-cond">{{ surveys.Name }}</h2>
           <button
             type="button"
             @click="StartSurvey()"
+            v-if="this.$store.state.user.UserRoles.includes('Guest') && surveys.NewVersion && surveys?.Surveys"
+            class="btn btn-info btn-md"
+          >
+            {{ dataSquidex?.buttons?.startNewVersionBtn }}
+          </button>
+          <button
+            type="button"
+            @click="StartSurvey()"
             v-if="
-              !surveys.Surveys?.find((item) => item.Status === 'Progress') &&
-              this.$store.state.user.UserRoles.includes('Guest')
+              !surveys.Surveys?.find((item) => item.Status === 'progress') &&
+              this.$store.state.user.UserRoles.includes('Guest') &&
+              !surveys.NewVersion && surveys?.Surveys
             "
             class="btn btn-info btn-md"
           >
-            Start
+            {{ dataSquidex?.buttons?.startBtn }}
           </button>
         </div>
         <h6 class="mb-40-px">
@@ -36,12 +46,13 @@
                     }"
                   >
                     <OrderByComponent value="start" :orderBy="filter.OrderBy"></OrderByComponent
-                    >Started date
+                    >{{ dataSquidex?.startedDate }}
                   </span>
                 </th>
-                <th>Updated date</th>
-                <th width="20%">Status</th>
-                <th>Result</th>
+                <th>{{ dataSquidex?.updatedDate }}</th>
+                <th width="20%">{{ dataSquidex?.status}}</th>
+                <th>{{ dataSquidex?.result }}</th>
+                <th>{{ dataSquidex?.version }}</th>
                 <th></th>
                 <th></th>
               </tr>
@@ -57,26 +68,27 @@
                   <div class="flex-align-center gap-2">
                     <img
                       width="20"
-                      v-if="survey.Status == 'Progress'"
+                      v-if="survey.Status == 'progress'"
                       src="@/assets/images/survey-menu-in-progress.svg"
                       alt=""
                     />
                     <img
                       width="20"
-                      v-if="survey.Status == 'Finished'"
+                      v-if="survey.Status?.toLowerCase() == 'finished'"
                       src="@/assets/images/survey-menu-checked.svg"
                       alt=""
                     />
-                    <h6 class="ms-2">{{ survey.Status }}</h6>
+                    <h6 class="ms-2">{{ StatusSurvey(survey.Status?.toLowerCase()) }}</h6>
                   </div>
                 </td>
                 <td>{{ survey.Result ? survey.Result : '-' }}</td>
+                <td>{{ survey.Version }}</td>
                 <td></td>
                 <td>
                   <span class="d-flex justify-content-end"
                     ><router-link
                       class="btn btn-md"
-                      :class="survey.Status == 'Progress' ? 'btn-primary' : 'btn-secondary'"
+                      :class="survey.Status == 'progress' ? 'btn-primary' : 'btn-secondary'"
                       :to="{
                         name: 'survey',
                         params: {
@@ -88,21 +100,26 @@
                           ...($route.params.companyName && {
                             companyName: $route.params.companyName,
                           }),
-                          
-                            categorySurveyId: $route.params.surveyId,
-                          
+
+                          categorySurveyId: $route.params.surveyId,
                         },
                       }"
                     >
-                      {{ survey.Status == 'Progress' ? 'Continue' : 'View' }}</router-link
+                      {{
+                        survey.Status == 'progress'
+                          ? dataSquidex?.buttons?.continueBtn
+                          : dataSquidex?.buttons?.viewSurveyBtn
+                      }}</router-link
                     >
                   </span>
                 </td>
               </tr>
             </tbody>
           </table>
+          <NoContentSurveys v-if="!surveys?.Surveys && loaders.areSurveysLoaded"></NoContentSurveys>
         </div>
-        <LoaderTableComponent v-if="!loaders.areSurveysLoaded"></LoaderTableComponent>
+        <LoaderTableComponent v-if="!surveys.Surveys && ! loaders.areSurveysLoaded"></LoaderTableComponent>
+        
       </div>
       <div></div>
     </div>
@@ -110,22 +127,24 @@
 </template>
 <script>
 import LoaderSurveysComponent from '@/components/Others/loaders/LoaderSurveysComponent.vue'
-import NotFoundComponent from '@/components/Others/NotFoundComponent.vue'
 import OrderByComponent from '@/components/Others/OrderByComponent.vue'
 import LoaderTableComponent from '@/components/Others/loaders/LoaderTableComponent.vue'
+import { getSurveysHistoryQuery } from '@/graphs/surveysHistoryGraph'
+import NoContentSurveys from '@/components/noDataState/NoContentSurveys.vue'
 export default {
   name: 'Surveys',
   components: {
     LoaderSurveysComponent,
-    NotFoundComponent,
     OrderByComponent,
     LoaderTableComponent,
+    NoContentSurveys
   },
   data() {
     return {
       filter: {
         OrderBy: 'start',
       },
+      dataSquidex: null,
       loaders: {},
       surveys: {
         NumberOfPages: 1,
@@ -135,6 +154,31 @@ export default {
     }
   },
   methods: {
+    StatusSurvey(status){
+      switch (status) {
+        case 'progress':
+          return this.dataSquidex?.progress?.inProgress;
+        case 'finished':
+          return this.dataSquidex?.progress?.finished;
+        case 'not_started':
+          return  this.dataSquidex?.progress?.finished;
+      }
+    },
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+      const query = getSurveysHistoryQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findSurveyHistoryPageSingleton?.data
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          this.dataSquidex = cleanData
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     OrderBy(orderBy) {
       const value = this.filter.OrderBy.split('_')
       if (value[0] === orderBy) {
@@ -182,7 +226,7 @@ export default {
     },
     StartSurvey() {
       this.$axios
-        .post(`/api/Survey/startSurvey/${this.surveys.Id}`)
+        .post(`/api/Survey/startSurvey/${this.surveys.SurveyVersionId}`)
         .then((response) => {
           const surveyId = response.data
           this.$router.push({
@@ -196,9 +240,8 @@ export default {
               ...(this.$route.params.companyName && {
                 companyName: this.$route.params.companyName,
               }),
-              
-                categorySurveyId: this.$route.params.surveyId
-             
+
+              categorySurveyId: this.$route.params.surveyId,
             },
           })
         })
@@ -209,6 +252,7 @@ export default {
   },
 
   created() {
+    this.GetHomeDataSquidex()
     this.GetSurveys()
   },
 }

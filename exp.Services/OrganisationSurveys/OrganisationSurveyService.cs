@@ -1,14 +1,17 @@
 ﻿using exp.Infrastructure.Entities;
+using exp.Infrastructure.Repositories.AnswearOptions;
 using exp.Infrastructure.Repositories.OrganisationSurveys;
 using exp.Infrastructure.Repositories.Questions;
 using exp.Infrastructure.Repositories.Sections;
 using exp.Infrastructure.Repositories.SurveyResponses;
 using exp.Models.Helpers;
 using exp.Models.ViewModels;
+using exp.Services.Languages;
 using exp.Services.Organisations;
+using exp.Services.SurveyResults;
 using exp.Services.Surveys;
 using Microsoft.EntityFrameworkCore;
-using System.Threading.Tasks;
+using System.Data;
 using static exp.Models.Helpers.Enums;
 
 namespace exp.Services.OrganisationSurveys
@@ -21,13 +24,19 @@ namespace exp.Services.OrganisationSurveys
         private readonly IQuestionRepository _questionRepository;
         private readonly ISurveyResponseRepository _surveyResponseRepository;
         private readonly ISectionSurveyRepository _sectionSurveyRepository;
+        private readonly SurveyResultResolver _resolver;
+        private readonly IAnswearOptionRepository _answearOptionRepository;
+        string lang;
 
         public OrganisationSurveyService(IOrganizationSurveyRepository organizationSurveyRepository,
             ISurveyService surveyService,
             IOrganisationService organization,
             IQuestionRepository questionRepository,
             ISurveyResponseRepository surveyResponseRepository,
-            ISectionSurveyRepository sectionSurveyRepository
+            ISectionSurveyRepository sectionSurveyRepository,
+            SurveyResultResolver resolver,
+            IAnswearOptionRepository answearOptionRepository,
+            ILanguageService languageService
             )
         {
             _organizationSurveyRepository = organizationSurveyRepository;
@@ -36,6 +45,9 @@ namespace exp.Services.OrganisationSurveys
             _questionRepository = questionRepository;
             _surveyResponseRepository = surveyResponseRepository;
             _sectionSurveyRepository = sectionSurveyRepository;
+            _resolver = resolver;
+            _answearOptionRepository = answearOptionRepository;
+            lang = languageService.GetCurrentIsoCode();
         }
 
         #region Create
@@ -52,11 +64,11 @@ namespace exp.Services.OrganisationSurveys
                 survey.OrganisationId = organizationId;
                 await _organizationSurveyRepository.Update(survey);
             }
-            var sameSurveys = _organizationSurveyRepository.GetAllQuerable().Where(x => x.SurveyId == SurveysEnum.AwarenessId && x.OrganisationId == organizationId && x.Result == null);
+            var sameSurveys = _organizationSurveyRepository.GetDetails().Where(x => x.SurveyVersionId == survey.SurveyVersionId && x.OrganisationId == organizationId && x.Result == null);
 
             if (sameSurveys.Count() > 1)
             {
-                var oldSurveytoDelete = sameSurveys.OrderByDescending(x => x.UpdatedAt).FirstOrDefault();
+                var oldSurveytoDelete = sameSurveys.OrderBy(x => x.UpdatedAt).FirstOrDefault();
                 var oldResponses = _surveyResponseRepository.GetAllQuerable().Where(x => x.OrganisationSurveyId == oldSurveytoDelete.Id).ToList();
                 foreach (var response in oldResponses)
                 {
@@ -66,10 +78,10 @@ namespace exp.Services.OrganisationSurveys
             }
 
         }
-        public async Task<int> StartPublicSurvey(int surveyId)
+        public async Task<int> StartPublicSurvey(int surveyVersionId)
         {
-            var survey = await _surveyService.SurveyExist(surveyId);
-            if (survey.IsPublic != true)
+            var survey = _surveyService.SurveyVersionExist(surveyVersionId);
+            if (survey.Survey.IsPublic != true)
             {
                 throw new ForbiddenException();
             }
@@ -79,19 +91,18 @@ namespace exp.Services.OrganisationSurveys
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
                 OrganisationId = null,
-                SurveyId = surveyId
+                SurveyVersionId = surveyVersionId
             };
 
             var createdOrganizationSurvey = await _organizationSurveyRepository.Add(organizationSurvey);
 
             return createdOrganizationSurvey.Id;
-
         }
-        public async Task<int> StartSurvey(int surveyId, int organizationId)
+        public async Task<int> StartSurvey(int surveyVersionId, int organizationId)
         {
-            var survey = await _surveyService.SurveyExist(surveyId);
+            var surveyVersion = _surveyService.SurveyVersionExist(surveyVersionId);
 
-            var organizationSurveyInprogress = _organizationSurveyRepository.GetAllQuerable().Where(x => x.OrganisationId == organizationId && x.SurveyId == survey.Id && x.Result == null);
+            var organizationSurveyInprogress = _organizationSurveyRepository.GetAllQuerable().Where(x => x.OrganisationId == organizationId && x.SurveyVersionId == surveyVersion.Id && x.Result == null);
             if (organizationSurveyInprogress.Any())
             {
                 return organizationSurveyInprogress.FirstOrDefault().Id;
@@ -101,14 +112,13 @@ namespace exp.Services.OrganisationSurveys
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
                 OrganisationId = organizationId,
-                SurveyId = surveyId
+                SurveyVersionId = surveyVersionId
             };
 
             var createdOrganizationSurvey = await _organizationSurveyRepository.Add(organizationSurvey);
 
             return createdOrganizationSurvey.Id;
         }
-
         private void CheckOrganizationSurvey(int organizationSurveyId, int organizationId)
         {
             var organizationSurvey = _organizationSurveyRepository.GetAllQuerable().Where(x => x.OrganisationId == organizationId && x.Id == organizationSurveyId);
@@ -122,15 +132,15 @@ namespace exp.Services.OrganisationSurveys
         {
             var organizationSurvey = await _organizationSurveyRepository.GetDetails().AsNoTracking().FirstOrDefaultAsync(x => x.Id == organizationSurveyId);
 
-            if (organizationSurvey != null && organizationSurvey.Survey.IsPublic != true)
+            if (organizationSurvey != null && organizationSurvey.SurveyVersion.Survey.IsPublic != true)
             {
                 throw new ForbiddenException();
             }
         }
         private Question CheckQuestionSurvey(int questionId, int organizationSurveyId)
         {
-            var surveyId = _organizationSurveyRepository.GetAllQuerable().FirstOrDefault(x => x.Id == organizationSurveyId)?.SurveyId;
-            var question = _questionRepository.GetDetails().FirstOrDefault(x => x.Id == questionId && x.Section.SurveyId == surveyId);
+            var surveyVersionId = _organizationSurveyRepository.GetAllQuerable().FirstOrDefault(x => x.Id == organizationSurveyId)?.SurveyVersionId;
+            var question = _questionRepository.GetDetails().FirstOrDefault(x => x.Id == questionId && x.Section.SurveyVersionId == surveyVersionId);
 
             if (question == null)
             {
@@ -149,8 +159,8 @@ namespace exp.Services.OrganisationSurveys
             {
                 await CheckPublicSurvey(answers.OrganizationSurveyId);
             }
-            var survey = await _organizationSurveyRepository.GetAll().FirstOrDefaultAsync(x => x.Id == answers.OrganizationSurveyId && x.Survey.IsPublished == true);
-            
+            var survey = await _organizationSurveyRepository.GetAll().FirstOrDefaultAsync(x => x.Id == answers.OrganizationSurveyId && x.SurveyVersion.IsPublished == true);
+
             if (survey == null)
             {
                 throw new NotFoundException();
@@ -166,6 +176,13 @@ namespace exp.Services.OrganisationSurveys
 
             var question = CheckQuestionSurvey(answers.QuestionId, answers.OrganizationSurveyId);
 
+            if (question.AnswearType.Type == QuestionTypes.MultipleChoice)
+                await SaveOptionAnswer(answers, question);
+            else
+                await SaveSingleAnswer(answers, question);
+        }
+        private async Task SaveSingleAnswer(AnswersQuestionViewModels answers, Question question)
+        {
             var existingAnswer = await _surveyResponseRepository.GetAllQuerable()
                 .FirstOrDefaultAsync(x => x.QuestionId == answers.QuestionId && x.OrganisationSurveyId == answers.OrganizationSurveyId);
 
@@ -174,6 +191,7 @@ namespace exp.Services.OrganisationSurveys
                 if (existingAnswer != null)
                 {
                     await _surveyResponseRepository.DeleteAsync(existingAnswer);
+                    await RemoveChildQuestionResponse(question, answers.OrganizationSurveyId);
                 }
 
                 return;
@@ -182,34 +200,69 @@ namespace exp.Services.OrganisationSurveys
             if (existingAnswer != null)
             {
                 existingAnswer.Response = answers.Answer;
-                existingAnswer.Mentions = null;
-
-                if (existingAnswer.Response == "Other" && question.QuestionType.Name == QuestionTypes.Check)
-                {
+                if (answers.Mentions != null)
                     existingAnswer.Mentions = answers.Mentions;
-                }
 
                 await _surveyResponseRepository.Update(existingAnswer);
                 await RemoveChildQuestionResponse(question, answers.OrganizationSurveyId);
             }
             else
             {
-                var newResponse = new SurveyResponse
+                await _surveyResponseRepository.Add(new SurveyResponse
                 {
                     OrganisationSurveyId = answers.OrganizationSurveyId,
                     QuestionId = answers.QuestionId,
-                    Response = answers.Answer
-                };
-                await _surveyResponseRepository.Add(newResponse);
+                    Response = answers.Answer,
+                    Mentions = answers.Mentions
+                });
+            }
+        }
+        private async Task SaveOptionAnswer(AnswersQuestionViewModels answers, Question question)
+        {
+            var existingAnswer = await _surveyResponseRepository.GetAllQuerable()
+                .FirstOrDefaultAsync(x => x.QuestionId == answers.QuestionId
+                                       && x.OrganisationSurveyId == answers.OrganizationSurveyId
+                                       && x.Response == answers.Answer);
+
+            if (String.IsNullOrEmpty(answers.Answer))
+            {
+                if (existingAnswer != null)
+                {
+                    await _surveyResponseRepository.DeleteAsync(existingAnswer);
+                    await RemoveChildQuestionResponse(question, answers.OrganizationSurveyId);
+                }
+
+                return;
+            }
+
+            if (existingAnswer != null)
+            {
+                existingAnswer.Response = answers.Answer;
+                if (answers.Mentions != null)
+                    existingAnswer.Mentions = answers.Mentions;
+
+                await _surveyResponseRepository.Update(existingAnswer);
+                await RemoveChildQuestionResponse(question, answers.OrganizationSurveyId);
+            }
+            else
+            {
+                await _surveyResponseRepository.Add(new SurveyResponse
+                {
+                    OrganisationSurveyId = answers.OrganizationSurveyId,
+                    QuestionId = answers.QuestionId,
+                    Response = answers.Answer,
+                    Mentions = answers.Mentions
+                });
             }
         }
         public async Task RemoveChildQuestionResponse(Question question, int organizationSurveyId)
         {
-            var dependentQuestionIds = question.AnswersPrompts
-                    .SelectMany(ap => ap.Questions)
-                    .Select(q => q.Id)
-                    .Distinct()
-                    .ToList();
+            var dependentQuestionIds = question.AnswearOptions
+                   .SelectMany(ap => ap.AnswearOptionFollowupQuestions)
+                   .Select(x => x.QuestionId)
+                   .Distinct()
+                   .ToList();
+
             foreach (var id in dependentQuestionIds)
             {
                 var dependentResponse = _surveyResponseRepository.GetAllQuerable()
@@ -228,110 +281,113 @@ namespace exp.Services.OrganisationSurveys
         }
         public async Task SubmitSurvey(int organisationSurveyId, int? organisationId)
         {
-            if (organisationId != null)
-            {
-                CheckOrganizationSurvey(organisationSurveyId, (int)organisationId);
-            }
-            if (organisationId == null)
-            {
+            if (organisationId.HasValue)
+                CheckOrganizationSurvey(organisationSurveyId, organisationId.Value);
+            else
                 await CheckPublicSurvey(organisationSurveyId);
-            }
-            var survey = _organizationSurveyRepository.GetAll().FirstOrDefault(x => x.Id == organisationSurveyId && x.Survey.IsPublished == true);
+
+            var survey = _organizationSurveyRepository
+                .GetAll()
+                .FirstOrDefault(x => x.Id == organisationSurveyId && x.SurveyVersion.IsPublished);
 
             if (survey == null)
-            {
                 throw new NotFoundException("Not found survey!");
-            }
-            if (survey.OrganisationId != null)
+
+            var responses = _surveyResponseRepository
+                .GetAllQuerable()
+                .Where(x =>
+                    x.OrganisationSurveyId == organisationSurveyId &&
+                    (x.Response != "Other" || (x.Response == "Other" && x.Mentions != null)))
+                .ToList();
+
+            var questions = _questionRepository
+                .GetAll()
+                .Where(x => x.Section.SurveyVersionId == survey.SurveyVersionId)
+                .ToList();
+
+            var answeredQuestionIds = responses.Select(r => r.QuestionId).ToHashSet();
+
+            var requiredQuestions = questions
+                .Where(q => !q.AnswearOptionFollowupQuestions.Any())
+                .Select(q => q.Id)
+                .ToList();
+
+            if (!requiredQuestions.All(qId => answeredQuestionIds.Contains(qId)))
             {
-                CheckOrganizationSurvey(organisationSurveyId, (int)survey.OrganisationId);
+                throw new Exception("Must answer all required questions");
             }
-            var responses = _surveyResponseRepository.GetAllQuerable().Count(x => x.OrganisationSurveyId == organisationSurveyId && (x.Response != "Other" || (x.Response == "Other" && x.Mentions != null)));
 
-            var questionSurvey = _questionRepository.GetAll().ToList().Where(q => q.ParrentAnswerId == null || (q.ParrentAnswer != null && q.ParrentAnswer.Answers == survey.SurveyResponses.FirstOrDefault(r => r.QuestionId == q.ParrentAnswer.QuestionId)?.Response)).Count(x => x.Section.SurveyId == survey.SurveyId);
-
-            if (responses != questionSurvey)
+            var surveyType = survey.SurveyVersion.Survey.SurveyType.Name;
+            var responseList = GetResponsesByType(surveyType, responses);
+            if (survey.SurveyVersion.JsonResult != null)
             {
-                throw new Exception("Must be answer all questions");
+                var strategy = _resolver.Resolve(surveyType);
+                var result = strategy.Execute(
+                    survey.SurveyVersion.JsonResult,
+                    responseList);
+
+                if (result.HasText)
+                {
+                    survey.Result = result.TextResults.FirstOrDefault(x => x.Language == lang).Value;
+                }
+                else if (result.HasScores)
+                {
+                    var final = result.ScoreResults!
+                        .FirstOrDefault(x => x.Name.ToLower() == "final");
+
+                    survey.Result = final?.Score.ToString();
+                }
+
+                await _organizationSurveyRepository.Update(survey);
             }
+            else
+            {
+                survey.Result = "Thank you";
+                survey.UpdatedAt = DateTime.Now;
 
-            survey.Result = GetResult(survey.SurveyId, organisationSurveyId);
-            await _organizationSurveyRepository.Update(survey);
-
-            //if (survey.Survey.SurveyType == SurveyTypes.RuleCheck)
-            //{
-            //    var lastQuestion = _surveyResponseRepository.GetAllQuerable().OrderByDescending(x => x.Question.Position).FirstOrDefault();
-            //    if (lastQuestion != null)
-            //    {
-            //        var result = _questionRepository.GetAll().FirstOrDefault(x => x.Id == lastQuestion.QuestionId)?.AnswersPrompts.FirstOrDefault(x => x.Answers == lastQuestion.Response)?.Prompt;
-
-            //        survey.Result = result ?? "Thank you!";
-
-            //        await _organizationSurveyRepository.Update(survey);
-            //    }
-            //}
-            //else if (survey.Survey.SurveyType == SurveyTypes.Score)
-            //{
-            //    var score = _surveyResponseRepository.GetAllQuerable().Where(x => x.OrganisationSurveyId == organisationSurveyId).Average(x => Convert.ToInt32(x.Response));
-
-            //    survey.Result = score.ToString();
-
-            //    await _organizationSurveyRepository.Update(survey);
-            //}
-
+                await _organizationSurveyRepository.Update(survey);
+            }
         }
-        public string GetResult(int surveyId, int organisationSurveyId)
+        private List<QuestionsResponseViewModel> GetResponsesByType(string surveyType, List<SurveyResponse> responses)
         {
-            var responses = _surveyResponseRepository.GetAllQuerable().Where(x => x.OrganisationSurveyId == organisationSurveyId);
-
-            if (surveyId == 3)
+            List<QuestionsResponseViewModel> responseList = new();
+            if (surveyType == SurveyTypes.RuleCheck)
             {
-                if (responses.FirstOrDefault(x => x.QuestionId == 48)?.Response == "No")
-                {
-                    return "Your SME is not in the scope of CRA regulation";
-                }
-                else if (responses.FirstOrDefault(x => x.QuestionId == 48)?.Response == "Yes")
-                {
-                    return "Your SME is in the scope of CRA regulation";
-                }
-                if (responses.FirstOrDefault(x => x.QuestionId == 46)?.Response == "No")
-                {
-                    return "Your SME is not in the scope of CRA regulation";
-                }
-                else if (responses.FirstOrDefault(x => x.QuestionId == 46)?.Response == "Yes" && responses.FirstOrDefault(x => x.QuestionId == 50)?.Response == "Yes")
-                {
-                    return "Your SME is in the scope of CRA regulation";
-                }
-                else
-                {
-                    return "Your SME is not in the scope of CRA regulation";
-                }
+                responseList = responses
+                    .Select(x => new QuestionsResponseViewModel
+                    {
+                        QuestionId = x.QuestionId,
+                        Value = x.Response
+                    })
+                    .ToList();
+            }
+            else if (surveyType == SurveyTypes.Score)
+            {
+                var answerOptions = _answearOptionRepository
+                                    .GetAllQuerable()
+                                    .Where(x => x.Value != null)
+                                    .ToDictionary(a => a.Id, a => (int)a.Value!);
+
+                responseList = responses.Select(x =>
+                    {
+                        var key = Convert.ToInt32(x.Response);
+
+                        answerOptions.TryGetValue(key, out var value);
+
+                        return new QuestionsResponseViewModel
+                        {
+                            QuestionId = x.QuestionId,
+                            Value = value.ToString()
+                        };
+                    })
+                    .ToList();
+            }
+            else
+            {
+                throw new Exception("Unsupported survey type");
             }
 
-            if (surveyId == 7)
-            {
-                if (responses.FirstOrDefault(x => x.QuestionId == 129)?.Response == "Yes" || responses.FirstOrDefault(x => x.QuestionId == 129)?.Response == "Unsure")
-                {
-                    return "Your SME is not in the scope of CRA regulation";
-                }
-                else if (responses.FirstOrDefault(x => x.QuestionId == 130)?.Response == "Yes")
-                {
-                    return "Your SME is not in the scope of CRA regulation";
-                }
-                else if (responses.FirstOrDefault(x => x.QuestionId == 130)?.Response == "Yes" || responses.FirstOrDefault(x => x.QuestionId == 130)?.Response == "Maybe" || responses.FirstOrDefault(x => x.QuestionId == 131)?.Response == "Yes" || responses.FirstOrDefault(x => x.QuestionId == 131)?.Response == "Maybe")
-                {
-                    return "You may need to confirm with the relevant authority whether you are de facto considered “important” or “critical”";
-                }
-                else return "Your product is likely the default product and is eligible to take the Maturity Survey.";
-
-            }
-            if (surveyId == 8)
-            {
-                var score = _surveyResponseRepository.GetAllQuerable().Where(x => x.OrganisationSurveyId == organisationSurveyId).Average(x => Convert.ToInt32(x.Response));
-                return Math.Round(score, 2).ToString("F2");
-            }
-
-            return "Thank you";
+            return responseList;
         }
         #endregion
 
@@ -350,30 +406,36 @@ namespace exp.Services.OrganisationSurveys
              .Where(r => r.OrganisationSurveyId == organisationSurveyId)
              .ToListAsync();
             var survey = await _organizationSurveyRepository.Get(organisationSurveyId);
+
+            if(survey == null)
+            {
+                return new List<SurveySectionStatusViewModel>();
+            }
+
             var sectionProgress = _sectionSurveyRepository.GetAll().ToList()
-                .Where(s => s.SurveyId == survey.SurveyId && s.Survey.IsPublished && s.ParentSectionId == null)
+                .Where(s => s.SurveyVersionId == survey.SurveyVersionId && s.SurveyVersion.IsPublished && s.ParentSectionId == null)
                 .Select(s => new
                 {
                     s.Id,
-                    s.Name,
+                    s.Text,
                     s.InverseParentSection,
-                    Questions = s.Questions.Where(q => q.ParrentAnswerId == null || (q.ParrentAnswer != null && q.ParrentAnswer.Answers == responses.FirstOrDefault(r => r.QuestionId == q.ParrentAnswer.QuestionId)?.Response)).Select(q => q.Id).ToList()
+                    Questions = s.Questions.Where(x => !x.AnswearOptionFollowupQuestions.Any() || x.AnswearOptionFollowupQuestions.Any(y => responses.FirstOrDefault(z => z.QuestionId == y.AnswearOption.QuestionId) != null && y.AnswearOptionId == Convert.ToInt32(responses.FirstOrDefault(z => z.QuestionId == y.AnswearOption.QuestionId).Response))).ToList()
                 })
                 .ToList();
 
             var result = sectionProgress.Where(x => x.Questions.Count > 0 || x.InverseParentSection.Count() > 0).Select(s =>
             {
                 var total = s.Questions.Count + s.InverseParentSection.Sum(y => y.Questions.Count());
-                var answered = s.Questions.Count(qid => responses.Any(r => r.QuestionId == qid)) + s.InverseParentSection.Sum(y => y.Questions.Count(qid => responses.Any(r => r.QuestionId == qid.Id))); ;
+                var answered = s.Questions.Count(qid => responses.Any(r => r.Question == qid)) + s.InverseParentSection.Sum(y => y.Questions.Count(qid => responses.Any(r => r.QuestionId == qid.Id))); ;
 
                 string status = answered == 0 ? "not_started"
-                             : answered < total ? "in_progress"
-                             : "finish";
+                             : answered < total ? "progress"
+                             : "finished";
 
                 return new SurveySectionStatusViewModel
                 {
                     Id = s.Id,
-                    Name = s.Name,
+                    Name = s.Text,
                     Status = status
                 };
             }).ToList();
@@ -383,9 +445,9 @@ namespace exp.Services.OrganisationSurveys
         }
         public PagingViewModel<GroupedSurveyDetailsViewModel> GetOrganizationSurveys(PagingFilterViewModel filter, int organizationId)
         {
-
             var organizationSurvey = _organizationSurveyRepository.GetAll().Where(x => x.OrganisationId == organizationId);
-            var surveys = _surveyService.GetSurveys();
+            var surveys = _surveyService.GetPublishedSurveys().ToList();
+
             if (!surveys.Any())
             {
                 return new PagingViewModel<GroupedSurveyDetailsViewModel>();
@@ -404,125 +466,123 @@ namespace exp.Services.OrganisationSurveys
               .Take(filter.PageSize)
               .Select(survey =>
               {
-                  var orgSurvey = organizationSurvey.Where(y => y.SurveyId == survey.Id);
+                  var orgSurvey = organizationSurvey.Where(y => y.SurveyVersion.SurveyId == survey.Id);
 
                   return new GroupedSurveyDetailsViewModel
                   {
                       Id = survey.Id,
                       Description = survey.Description,
+                      OrderIndex = survey.OrderIndex,
                       Name = survey.Name,
+                      SurveyVersionId = survey.SurveyVersions.Where(x => x.IsPublished == true).OrderByDescending(x => x.Version).FirstOrDefault()!.Id,
                       NumberOfFinishedSurveys = orgSurvey.Count(x => x.Result != null),
-                      ProgressedSurveyId = orgSurvey.FirstOrDefault(x => x.Result == null)?.Id,
+                      ProgressedSurveyId = orgSurvey.Any() ? orgSurvey.OrderBy(x => x.CreatedAt).FirstOrDefault(x => x.Result == null && x.SurveyVersion.EndDate == null)?.Id : null,
+                      NewVersion = orgSurvey.Any() && Convert.ToDouble(orgSurvey.Max(x => x.SurveyVersion.Version)) < Convert.ToDouble(survey.SurveyVersions.Where(x => x.IsPublished == true).Max(x => x.Version)),
+                      Image = survey.Image,
+                      ContentTag = survey.ContentTag
                   };
               }).OrderBy(x => x.Id)
               .ToList();
 
             return pagingViewModel;
         }
-        public async Task<MaturityReportsViewModel> GetScoreSurveyReports(int organisationSurveyId, int? organisationId)
+        public async Task<MaturityReportsViewModel> GetScoreSurveyReports(int organisationSurveyId, int? organisationId = null)
         {
-            if (organisationId != null)
-            {
-                CheckOrganizationSurvey(organisationSurveyId, (int)organisationId);
-            }
-            if (organisationId == null)
-            {
+            if (organisationId.HasValue)
+                CheckOrganizationSurvey(organisationSurveyId, organisationId.Value);
+            else
                 await CheckPublicSurvey(organisationSurveyId);
-            }
-            var organizationSurvey = _organizationSurveyRepository.GetAll().Where(x => x.Id == organisationSurveyId).FirstOrDefault();
-            MaturityReportsViewModel raport = new();
 
-            if (organizationSurvey == null)
-            {
-                throw new NotFoundException("Not found!");
-            }
-            if (organizationSurvey.Survey.SurveyType != SurveyTypes.Score)
-            {
-                return raport;
-            }
-            var survey = _surveyService.GetSurveyDetails(organizationSurvey.SurveyId);
-
-            if (survey == null)
-            {
-                return raport;
-            }
-
-
-            var results = _surveyResponseRepository.GetDetails().Where(z => z.OrganisationSurveyId == organisationSurveyId);
-
-            if (!results.Any())
-            {
-                return raport;
-            }
-
-            var sections = _sectionSurveyRepository.GetAllQuerable().Where(x => x.SurveyId == SurveysEnum.MaturityId && x.ParentSectionId != null);
-
-            raport.DefaultResult = sections.Select(x => new ResultReportsViewModel
-            {
-                Category = x.Name,
-                Result = "4"
-            }).ToList();
-            raport.OrganisationResult = sections.Select(x => new ResultReportsViewModel
-            {
-                Category = x.Name,
-                Result = results.Any(y => y.Question.SectionId == x.Id) ? Math.Round(results.Where(y => y.Question.SectionId == x.Id).Average(z => Convert.ToInt64(z.Response)), 2).ToString("F2") : "0"
-            }).ToList();
-
-            return raport;
+            return await GenerateScoreSurveyReport(organisationSurveyId);
         }
-        public MaturityReportsViewModel GetScoreSurveyReports(int organisationSurveyId)
+        public async Task<MaturityReportsViewModel> GetScoreSurveyReports(int organisationSurveyId)
         {
-            var organizationSurvey = _organizationSurveyRepository.GetAll().Where(x => x.Id == organisationSurveyId).FirstOrDefault();
+            return await GenerateScoreSurveyReport(organisationSurveyId);
+        }
+        private async Task<MaturityReportsViewModel> GenerateScoreSurveyReport(int organisationSurveyId)
+        {
+            var report = new MaturityReportsViewModel();
 
-            MaturityReportsViewModel raport = new();
+            var organizationSurvey = _organizationSurveyRepository
+                .GetAll()
+                .FirstOrDefault(x => x.Id == organisationSurveyId);
 
             if (organizationSurvey == null)
-            {
                 throw new NotFoundException("Not found!");
-            }
-            if (organizationSurvey.Survey.SurveyType != SurveyTypes.Score)
-            {
-                return raport;
-            }
-            var survey = _surveyService.GetSurveyDetails(organizationSurvey.SurveyId);
+
+            if (organizationSurvey.SurveyVersion.Survey.SurveyType.Name != SurveyTypes.Score)
+                return report;
+
+            var survey = _surveyService.GetSurveyDetails(organizationSurvey.SurveyVersion.SurveyId);
 
             if (survey == null)
-            {
-                return raport;
-            }
+                return report;
 
-            var results = _surveyResponseRepository.GetDetails().Where(z => z.OrganisationSurveyId == organisationSurveyId);
+            var results = _surveyResponseRepository
+                .GetDetails()
+                .Where(x => x.OrganisationSurveyId == organisationSurveyId)
+                .ToList();
 
             if (!results.Any())
+                return report;
+
+            var strategy = _resolver.Resolve(survey.SurveyType.Name);
+
+            var answerOptionIds = results
+                .Select(x => Convert.ToInt32(x.Response))
+                .Distinct()
+                .ToList();
+
+            var answerOptions = _answearOptionRepository
+                .GetAllQuerable()
+                .Where(x => answerOptionIds.Contains(x.Id))
+                .ToDictionary(x => x.Id, x => x.Value);
+
+            var responseList = results.Select(x => new QuestionsResponseViewModel
             {
-                return raport;
+                QuestionId = x.QuestionId,
+                Value = answerOptions[Convert.ToInt32(x.Response)].ToString()
+            }).ToList();
+
+            var result = strategy.Execute(
+                organizationSurvey.SurveyVersion.JsonResult,
+                responseList
+            );
+            var sections = _sectionSurveyRepository.GetDetails().ToDictionary(s => s.Id, s => s.Text);
+
+            if (result.HasScores)
+            {
+                report.OrganisationResult = result.ScoreResults
+                    .Where(x => x.Name.ToLower() != "final")
+                    .Select(x =>
+                    {
+                        int id;
+                        var hasValidId = int.TryParse(x.Id, out id);
+
+                        return new ResultReportsViewModel
+                        {
+                            Category = hasValidId && sections.ContainsKey(id)
+                                ? sections[id]!
+                                : x.Name,
+                            DefaultResult = "4",
+                            Result = x.Score.ToString()
+                        };
+                    })
+                    .ToList();
+                report.TotalScore = result.ScoreResults.FirstOrDefault(x => x.Name.ToLower() != "final")?.Score.ToString();
             }
-
-            var sections = _sectionSurveyRepository.GetAllQuerable().Where(x => x.SurveyId == SurveysEnum.MaturityId && x.ParentSectionId != null);
-
-            raport.DefaultResult = sections.Select(x => new ResultReportsViewModel
-            {
-                Category = x.Name,
-                Result = "4"
-            }).ToList();
-            raport.OrganisationResult = sections.Select(x => new ResultReportsViewModel
-            {
-                Category = x.Name,
-                Result = results.Any(y => y.Question.SectionId == x.Id) ? Math.Round(results.Where(y => y.Question.SectionId == x.Id).Average(z => Convert.ToInt64(z.Response)), 2).ToString("F2") : "0"
-            }).ToList();
-
-            return raport;
+            return report;
         }
-        public PagingViewModel<GroupedSurveyDetailsViewModel> GetOrganizationSurveysForAdm(FilterPagingSurveyAdmViewModel filter)
+        public PagingViewModel<GroupedSurveyAdmDetailsViewModel> GetOrganizationSurveysForAdm(FilterPagingSurveyAdmViewModel filter)
         {
 
             var organizationSurvey = _organizationSurveyRepository.GetAll().Where(x => x.OrganisationId == filter.OrganisationId);
-            var surveys = _surveyService.GetSurveys();
+            var surveys = _surveyService.GetPublishedSurveys().ToList();
             if (!surveys.Any())
             {
-                return new PagingViewModel<GroupedSurveyDetailsViewModel>();
+                return new PagingViewModel<GroupedSurveyAdmDetailsViewModel>();
             }
-            PagingViewModel<GroupedSurveyDetailsViewModel> pagingViewModel = new PagingViewModel<GroupedSurveyDetailsViewModel>();
+            PagingViewModel<GroupedSurveyAdmDetailsViewModel> pagingViewModel = new PagingViewModel<GroupedSurveyAdmDetailsViewModel>();
             pagingViewModel.Count = surveys.Count();
             pagingViewModel.NumberOfPages = pagingViewModel.Count / filter.PageSize;
 
@@ -536,161 +596,139 @@ namespace exp.Services.OrganisationSurveys
               .Take(filter.PageSize)
               .Select(survey =>
               {
-                  var orgSurvey = organizationSurvey.Where(y => y.SurveyId == survey.Id);
+                  var orgSurvey = organizationSurvey.Where(y => y.SurveyVersion.SurveyId == survey.Id);
 
-                  return new GroupedSurveyDetailsViewModel
+                  return new GroupedSurveyAdmDetailsViewModel
                   {
                       Id = survey.Id,
                       Description = survey.Description,
                       Name = survey.Name,
                       NumberOfFinishedSurveys = orgSurvey.Count(x => x.Result != null),
-                      ProgressedSurveyId = orgSurvey.FirstOrDefault(x => x.Result == null)?.Id,
                   };
               }).OrderBy(x => x.Id)
               .ToList();
 
             return pagingViewModel;
         }
-        public async Task<SurveyDetailsViewModel> GetHistorySurvey(int surveyId, int organizationId)
+        public SurveyDetailsViewModel? GetHistorySurvey(int surveyId, int organizationId)
         {
-            var organizationSurvey = _organizationSurveyRepository.GetAll().Where(x => x.OrganisationId == organizationId && x.SurveyId == surveyId);
-
+            var organizationSurvey = _organizationSurveyRepository.GetDetails().Where(x => x.OrganisationId == organizationId && x.SurveyVersion.SurveyId == surveyId).AsEnumerable();
             if (!organizationSurvey.Any())
             {
-                return new SurveyDetailsViewModel();
+                return null;
             }
-            var survey = await _surveyService.GetSurvey(organizationSurvey.FirstOrDefault()!.SurveyId);
+            var survey = _surveyService.GetSurvey(organizationSurvey.FirstOrDefault()!.SurveyVersion.SurveyId);
 
             var surveyDetails = new SurveyDetailsViewModel
             {
                 Id = survey.Id,
+                SurveyVersionId = survey.LastVersions.Id,
                 Description = survey.Description,
+                SurveyType = survey.SurveyType,
                 Name = survey.Name,
                 Surveys = organizationSurvey.Select(x => new HistorySurveyDetailsViewModel
                 {
                     StartDate = x.CreatedAt,
                     UpdateDate = x.UpdatedAt,
-                    Status = x.Result != null ? "Finished" : "Progress",
+                    Status = x.Result == null ? "progress" : "finished",
                     Result = x.Result,
-                    OrganisationSurveyId = x.Id
-                }).ToList()
+                    OrganisationSurveyId = x.Id,
+                    Version = "V" + x.SurveyVersion.Version,
+                    SurveyVersionId = x.SurveyVersion.Id,
+                }).ToList(),
+                NewVersion = organizationSurvey.Any() && Convert.ToDouble(organizationSurvey.Max(x => x.SurveyVersion.Version)) < Convert.ToDouble(survey.LastVersions.Version),
             };
 
             return surveyDetails;
 
         }
-        public async Task<SurveyDetailsViewModel> GetHistorySurveyAdm(int organisationId, int surveyId)
+        public SurveyDetailsViewModel? GetHistorySurveyAdm(int organisationId, int surveyId)
         {
-            var organizationSurvey = _organizationSurveyRepository.GetAll().Where(x => x.OrganisationId == organisationId && x.SurveyId == surveyId && x.Result != null);
+            var organizationSurvey = _organizationSurveyRepository.GetAll().Where(x => x.OrganisationId == organisationId && x.SurveyVersion.SurveyId == surveyId && x.Result != null);
 
             if (!organizationSurvey.Any())
             {
-                return new SurveyDetailsViewModel();
+                return null;
             }
-            var survey = await _surveyService.GetSurvey(organizationSurvey.FirstOrDefault()!.SurveyId);
+            var survey = _surveyService.GetSurvey(organizationSurvey.FirstOrDefault()!.SurveyVersion.SurveyId);
 
             var surveyDetails = new SurveyDetailsViewModel
             {
                 Id = survey.Id,
                 Description = survey.Description,
                 Name = survey.Name,
+                SurveyType = survey.SurveyType,
                 Surveys = organizationSurvey.Select(x => new HistorySurveyDetailsViewModel
                 {
                     StartDate = x.CreatedAt,
                     UpdateDate = x.UpdatedAt,
                     Status = "Finished",
                     Result = x.Result,
-                    OrganisationSurveyId = x.Id
+                    OrganisationSurveyId = x.Id,
+                    Version = "V" + x.SurveyVersion.Version,
                 }).ToList()
             };
 
             return surveyDetails;
 
         }
-        public SurveyResponseDetailsViewModel GetOrganizationSurvey(int organizationSurveyId, int? organisationId)
+        public async Task<CollectionSurveyDetailsViewModel> GetCollectDataOrganizationSurvey(int organisationId)
         {
-            if (organisationId != null)
-            {
-                CheckOrganizationSurvey(organizationSurveyId, (int)organisationId);
-            }
-            var organizationSurvey = _organizationSurveyRepository.GetAll().Where(x => x.Id == organizationSurveyId).FirstOrDefault();
-
-            if (organizationSurvey == null)
-            {
-                throw new NotFoundException("Not found!");
-            }
-
-            var survey = _surveyService.GetSurveyDetails(organizationSurvey.SurveyId);
+            var survey = await _surveyService
+                .GetPublishedSurveys()
+                .Include(x => x.SurveyVersions)
+                .FirstOrDefaultAsync(x => x.ContentTag == ContentTagsEnum.CollectionSurvey);
 
             if (survey == null)
             {
-                return new SurveyResponseDetailsViewModel();
+                return new CollectionSurveyDetailsViewModel();
             }
 
-            var responsesByQuestionId = organizationSurvey.SurveyResponses
-                .ToDictionary(r => r.QuestionId, r => r);
+            var publishedSurveyVersion = survey.SurveyVersions
+                .Where(x => x.IsPublished)
+                .OrderByDescending(x => x.Version)
+                .FirstOrDefault();
 
-
-            bool IsSubmitted = organizationSurvey.Result != null;
-
-            var sections = survey.SurveySections
-                .Where(x => x.ParentSectionId == null)
-                .Select(section => new SectionDetailsViewModel
-                {
-                    Id = section.Id,
-                    Title = section.Name,
-                    Description = section.Description,
-                    Questions = section.Questions
-                        .Where(x => IsVisible(x, responsesByQuestionId))
-                        .OrderBy(q => q.Position)
-                        .Select(q => MapQuestion(q, responsesByQuestionId, IsSubmitted))
-                        .ToList(),
-                    SubSection = section.InverseParentSection
-                        .Where(sub => sub.Questions.Any(x => IsVisible(x, responsesByQuestionId)))
-                        .Select(sub => new SectionDetailsViewModel
-                        {
-                            Id = sub.Id,
-                            Title = sub.Name,
-                            Description = sub.Description,
-                            ParentId = sub.Questions.FirstOrDefault()?.ParrentAnswer?.QuestionId,
-                            Questions = sub.Questions
-                                .Where(x => IsVisible(x, responsesByQuestionId))
-                                .Select(q => MapQuestion(q, responsesByQuestionId, IsSubmitted))
-                                .ToList(),
-                        })
-                        .ToList(),
-                })
-                .Where(s => s.Questions.Count > 0 || s.SubSection?.Count > 0)
-                .ToList();
-
-            return new SurveyResponseDetailsViewModel
+            if (publishedSurveyVersion == null)
             {
-                Id = survey.Id,
-                Title = survey.Name,
-                Type = survey.SurveyType,
-                Description = survey.Description,
-                OrganizationSurveyId = organizationSurveyId,
-                Status = IsSubmitted ? "Finish" : "In progress",
-                Submited = IsSubmitted,
-                Sections = sections,
-                Result = IsSubmitted == true ? organizationSurvey.Result : null
+                return new CollectionSurveyDetailsViewModel();
+            }
+
+            var organisationSurveyId = await _organizationSurveyRepository
+                .GetAll().OrderByDescending(x => x.CreatedAt)
+                .Where(x =>
+                    x.OrganisationId == organisationId &&
+                    x.SurveyVersionId == publishedSurveyVersion.Id && x.Result != null)
+                .Select(x => (int?)x.Id)
+                .FirstOrDefaultAsync();
+
+            return new CollectionSurveyDetailsViewModel
+            {
+                VersionId = publishedSurveyVersion.Id,
+                OrganisationSurveyId = organisationSurveyId
             };
         }
-        public async Task<SurveyResponseDetailsViewModel> GetOrganizationSurvey(int organizationSurveyId, bool forAdm)
+        public async Task<SurveyResponseDetailsViewModel> GetOrganizationSurvey(int organizationSurveyId, int? organisationId = null, bool forAdm = false)
         {
-            if (forAdm == false)
+            if (organisationId != null)
+            {
+                CheckOrganizationSurvey(organizationSurveyId, organisationId.Value);
+            }
+            else if (!forAdm)
             {
                 await CheckPublicSurvey(organizationSurveyId);
             }
 
-            var organizationSurvey = _organizationSurveyRepository.GetAll().Where(x => x.Id == organizationSurveyId).FirstOrDefault();
+            var organizationSurvey = _organizationSurveyRepository
+                .GetAll()
+                .FirstOrDefault(x => x.Id == organizationSurveyId);
 
             if (organizationSurvey == null)
             {
-                throw new NotFoundException("Not found!");
+                return new SurveyResponseDetailsViewModel();
             }
 
-            var survey = _surveyService.GetSurveyDetails(organizationSurvey.SurveyId);
+            var survey = _surveyService.GetSurveyDetails(organizationSurvey.SurveyVersion.SurveyId);
 
             if (survey == null)
             {
@@ -698,88 +736,123 @@ namespace exp.Services.OrganisationSurveys
             }
 
             var responsesByQuestionId = organizationSurvey.SurveyResponses
-                .ToDictionary(r => r.QuestionId, r => r);
+                 .GroupBy(r => r.QuestionId)
+                 .ToDictionary(g => g.Key, g => g.ToList());
 
+            bool isSubmitted = organizationSurvey.Result != null;
 
-            bool IsSubmitted = organizationSurvey.Result != null;
-
-            var sections = survey.SurveySections
+            var sections = survey.SurveyVersions
+                .FirstOrDefault(x => x.Id == organizationSurvey.SurveyVersionId)
+                .Sections
                 .Where(x => x.ParentSectionId == null)
                 .Select(section => new SectionDetailsViewModel
                 {
                     Id = section.Id,
-                    Title = section.Name,
+                    Title = section.Text,
                     Description = section.Description,
                     Questions = section.Questions
                         .Where(x => IsVisible(x, responsesByQuestionId))
-                        .OrderBy(q => q.Position)
-                        .Select(q => MapQuestion(q, responsesByQuestionId, IsSubmitted))
+                        .OrderBy(q => q.OrderIndex)
+                        .Select(q => MapQuestion(q, responsesByQuestionId, isSubmitted))
                         .ToList(),
-                    SubSection = section.InverseParentSection
+
+                    SubSections = section.InverseParentSection
                         .Where(sub => sub.Questions.Any(x => IsVisible(x, responsesByQuestionId)))
                         .Select(sub => new SectionDetailsViewModel
                         {
                             Id = sub.Id,
-                            Title = sub.Name,
+                            Title = sub.Text,
                             Description = sub.Description,
-                            ParentId = sub.Questions.FirstOrDefault()?.ParrentAnswer?.QuestionId,
+                            ParentId = sub.ParentSectionId,
                             Questions = sub.Questions
                                 .Where(x => IsVisible(x, responsesByQuestionId))
-                                .Select(q => MapQuestion(q, responsesByQuestionId, IsSubmitted))
+                                .Select(q => MapQuestion(q, responsesByQuestionId, isSubmitted))
                                 .ToList(),
                         })
                         .ToList(),
                 })
-                .Where(s => s.Questions.Count > 0 || s.SubSection?.Count > 0)
+                .Where(s => s.Questions.Count > 0 || s.SubSections?.Count > 0)
                 .ToList();
 
             return new SurveyResponseDetailsViewModel
             {
                 Id = survey.Id,
-                Title = survey.Name,
-                Type = survey.SurveyType,
+                Title = survey.Name + " V" + organizationSurvey.SurveyVersion.Version,
+                Type = survey.SurveyType.Name,
+                ContentTag = survey.ContentTag,
                 Description = survey.Description,
                 OrganizationSurveyId = organizationSurveyId,
-                Status = IsSubmitted ? "Finish" : "In progress",
-                Submited = IsSubmitted,
+                Status = isSubmitted ? "finished" : "progress",
+                Submited = isSubmitted,
                 Sections = sections,
-                Result = IsSubmitted == true ? organizationSurvey.Result : null
+                Result = isSubmitted ? organizationSurvey.Result : null
             };
         }
-        private bool IsVisible(Question question, Dictionary<int, SurveyResponse> responsesByQuestionId)
+        private bool IsVisible(Question question, Dictionary<int, List<SurveyResponse>> responsesByQuestionId)
         {
-            if (question.ParrentAnswerId == null)
+            if (!question.AnswearOptionFollowupQuestions.Any())
                 return true;
 
-            if (!responsesByQuestionId.TryGetValue(question.ParrentAnswer!.QuestionId, out var response))
+            var followup = question.AnswearOptionFollowupQuestions.First()!;
+
+            if (!responsesByQuestionId.TryGetValue(followup.AnswearOption.QuestionId, out var parentResponses))
                 return false;
 
-            return question.ParrentAnswer?.Answers == response.Response;
+            return parentResponses.Any(r => followup.AnswearOptionId == Convert.ToInt32(r.Response));
         }
-        private QuestionAnswersViewModel MapQuestion(Question q, Dictionary<int, SurveyResponse> responses, bool isSubmitted)
+        private QuestionAnswersViewModel MapQuestion(Question q, Dictionary<int, List<SurveyResponse>> responses, bool isSubmitted)
         {
-            responses.TryGetValue(q.Id, out var response);
+            responses.TryGetValue(q.Id, out var questionResponses);
+            questionResponses ??= new List<SurveyResponse>();
 
-            bool isTextType = q.QuestionType.Name == Enums.QuestionTypes.Text;
+            if (q.AnswearType.Type == Enums.QuestionTypes.MultipleChoice)
+            {
+                return new QuestionAnswersViewModel
+                {
+                    Id = q.Id,
+                    Title = q.Text,
+                    Description = q.Description,
+                    Type = q.AnswearType.Type,
+                    Answer = null,
+                    Answers = q.AnswearOptions.Select(a =>
+                    {
+                        var optionResponse = questionResponses.FirstOrDefault(r => Convert.ToInt32(r.Response) == a.Id);
+                        return new AnswerViewModel
+                        {
+                            Id = a.Id,
+                            Answer = a.Text,
+                            Comment = a.Explanations,
+                            Check = optionResponse != null,
+                            Prompt = isSubmitted && optionResponse != null ? a.Recommendation : null,
+                            Mentions = optionResponse?.Mentions
+                        };
+                    }).ToList(),
+                    Attachments = q.QuestionAnnexes.Select(x => new BaseViewModel { Id = x.AnnexId, Name = x.Annex.Name }).ToList()
+                };
+            }
+
+            var response = questionResponses.FirstOrDefault();
+
+            bool isTextType = q.AnswearType.Type == Enums.QuestionTypes.Text;
 
             return new QuestionAnswersViewModel
             {
                 Id = q.Id,
-                Title = q.Name,
+                Title = q.Text,
                 Description = q.Description,
-                ParentId = q.ParrentAnswer?.QuestionId,
-                Type = q.QuestionType.Name,
+                Type = q.AnswearType.Type,
                 Answer = isTextType ? response?.Response : null,
                 Answers = isTextType ? new List<AnswerViewModel>() :
-                    q.AnswersPrompts.Select(a => new AnswerViewModel
+                    q.AnswearOptions.Select(a => new AnswerViewModel
                     {
-                        Answer = a.Answers,
-                        Comment = a.Comment,
-                        Check = response?.Response == a.Answers,
-                        Prompt = isSubmitted && response?.Response == a.Answers ? a.Prompt : null,
+                        Id = a.Id,
+                        Answer = a.Text,
+                        Comment = a.Explanations,
+                        Check = response != null ? Convert.ToInt32(response.Response) == a.Id : false,
+                        Prompt = isSubmitted && response != null && Convert.ToInt32(response.Response) == a.Id ? a.Recommendation : null,
                         Mentions = response?.Mentions
                     }).ToList(),
-                Attachments = q.QuestionAttachments.Select(x => new BaseViewModel { Id = x.AttachmentId, Name = x.Attachment.Name }).ToList()
+                Attachments = q.QuestionAnnexes.Select(x => new BaseViewModel { Id = x.AnnexId, Name = x.Annex.Name }).ToList()
             };
         }
         #endregion

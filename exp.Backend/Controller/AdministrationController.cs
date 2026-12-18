@@ -52,17 +52,17 @@ namespace exp.Backend.Controller
         [Authorize(Roles = "Admin, Request Approver")]
 
         [HttpGet("getHistorySurvey")]
-        public async Task<IActionResult> GetHistorySurvey(int organisationId, int surveyId)
+        public IActionResult GetHistorySurvey(int organisationId, int surveyId)
         {
-            var result = await _organisationSurveyService.GetHistorySurveyAdm(organisationId, surveyId);
+            var result =  _organisationSurveyService.GetHistorySurveyAdm(organisationId, surveyId);
 
             return Ok(result);
         }
         [Authorize(Roles = "Admin")]
         [HttpGet("getScoreSurveyReports")]
-        public IActionResult GetScoreSurveyReports(int organisationSurveyId)
+        public async Task<IActionResult> GetScoreSurveyReports(int organisationSurveyId)
         {
-            var result = _organisationSurveyService.GetScoreSurveyReports(organisationSurveyId);
+            var result = await _organisationSurveyService.GetScoreSurveyReports(organisationSurveyId);
 
             return Ok(result);
         }
@@ -70,7 +70,7 @@ namespace exp.Backend.Controller
         [HttpGet("getOrganizationSurvey")]
         public async Task<IActionResult> GetOrganizationSurvey(int organisationSurveyId)
         {
-            var result = await _organisationSurveyService.GetOrganizationSurvey(organisationSurveyId, true);
+            var result = await _organisationSurveyService.GetOrganizationSurvey(organisationSurveyId, null,true);
 
             return Ok(result);
         }

@@ -216,7 +216,7 @@
                           font-size: 24px;
                           font-weight: 600;
                         "
-                        >Company request rejected</span
+                        >[title]</span
                       >
                     </td>
                   </tr>
@@ -235,7 +235,7 @@
                           font-weight: 600;
                           line-height: 110.00000000000001%;
                         "
-                        >Company name: [companyName]</span
+                        >[companyName]: [companyNameValue]</span
                       >
                     </td>
                   </tr>
@@ -253,7 +253,7 @@
                           font-weight: 600;
                           line-height: 110.00000000000001%;
                         "
-                        >Company VAT: [vat]</span
+                        >[companyVat]: [vatValue]</span
                       >
                     </td>
                   </tr>
@@ -271,7 +271,7 @@
                           font-weight: 600;
                           line-height: 110.00000000000001%;
                         "
-                        >We’ve reviewed your request, but unfortunately, your company request has been declined.</span
+                        >[message]</span
                       >
                     </td>
                   </tr>

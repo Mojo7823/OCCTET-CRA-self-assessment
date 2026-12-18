@@ -9,11 +9,9 @@ namespace exp.Backend.Helpers
     }
     public class BasicRegisterMethods : IBasicRegisterMethods
     {
-        private readonly IConfiguration _configuration; 
 
-        public BasicRegisterMethods(IConfiguration configuration)
+        public BasicRegisterMethods()
         {
-            _configuration = configuration;
         }
       
         public string GenerateRandomPassword(PasswordOptions? opts = null)

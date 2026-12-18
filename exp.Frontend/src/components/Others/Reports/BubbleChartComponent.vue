@@ -30,6 +30,11 @@ export default {
     InitialiseChart(dataResult) {
       if (!dataResult || dataResult.length === 0) return
 
+      if (this.myChart) {
+        this.myChart.dispose()
+        this.myChart = null
+      }
+
       const data = dataResult
       const singlePoint = data.length === 1
 
@@ -155,7 +160,7 @@ export default {
         ],
       }
 
-      this.myChart.setOption(option)
+      this.myChart.setOption(option, true)
     },
   },
   watch: {
@@ -170,7 +175,7 @@ export default {
         }
         this.InitialiseChart(newVal)
       },
-      deep: true,
+      // deep: true,
     },
   },
 }

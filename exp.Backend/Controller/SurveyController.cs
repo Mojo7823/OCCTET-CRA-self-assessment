@@ -1,15 +1,16 @@
 ﻿using exp.backend.Auth;
+using exp.Infrastructure.Entities;
 using exp.Models.ViewModels;
 using exp.Services.OrganisationSurveys;
 using exp.Services.Surveys;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Threading.Tasks;
 
 namespace exp.Backend.Controller
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Guest")]
     public class SurveyController : ControllerBase
     {
         private readonly IOrganisationSurveyService _organisationSurveyService;
@@ -20,6 +21,7 @@ namespace exp.Backend.Controller
             _organisationSurveyService = organisationSurveyService;
             _surveyService = surveyService;
         }
+        [Authorize(Roles = "Guest")]
         [HttpPost("startSurvey/{surveyId}")]
         public async Task<IActionResult> StartSurvey(int surveyId)
         {
@@ -29,13 +31,14 @@ namespace exp.Backend.Controller
             return Ok(result);
         }
         [AllowAnonymous]
-        [HttpPost("startPublicSurvey/{surveyId}")]
-        public async Task<IActionResult> StartPublicSurvey(int surveyId)
+        [HttpPost("startPublicSurvey/{surveyVersionId}")]
+        public async Task<IActionResult> StartPublicSurvey(int surveyVersionId)
         {
-            var result = await _organisationSurveyService.StartPublicSurvey(surveyId);
+            var result = await _organisationSurveyService.StartPublicSurvey(surveyVersionId);
 
             return Ok(result);
         }
+        [Authorize(Roles = "Guest")]
         [HttpPost("addAnswersQuestion")]
         public async Task<IActionResult> AddAnswersQuestion(AnswersQuestionViewModels answers)
         {
@@ -52,6 +55,7 @@ namespace exp.Backend.Controller
 
             return Ok();
         }
+        [Authorize(Roles = "Guest")]
         [HttpPost("submitSurvey")]
         public async Task<IActionResult> SubmitSurvey(int organisationSurveyId)
         {
@@ -68,6 +72,7 @@ namespace exp.Backend.Controller
 
             return Ok();
         }
+        [Authorize(Roles = "Guest")]
         [HttpPost("getOrganizationSurveys")]
         public IActionResult GetOrganizationSurveys(PagingFilterViewModel filter)
         {
@@ -76,6 +81,7 @@ namespace exp.Backend.Controller
 
             return Ok(result);
         }
+        [Authorize(Roles = "Guest")]
         [HttpGet("getSectionProgress")]
         public async Task<IActionResult> GetSectionProgress(int organizationSurveyId)
         {
@@ -92,11 +98,21 @@ namespace exp.Backend.Controller
 
             return Ok(result);
         }
+        [Authorize(Roles = "Guest")]
         [HttpGet("getOrganizationSurvey")]
-        public IActionResult GetOrganizationSurvey(int organizationSurveyId)
+        public async Task<IActionResult?> GetOrganizationSurvey(int organizationSurveyId)
         {
             var organisationId = Convert.ToInt32(User.GetOrganisationID());
-            var result = _organisationSurveyService.GetOrganizationSurvey(organizationSurveyId, organisationId);
+            var result = await _organisationSurveyService.GetOrganizationSurvey(organizationSurveyId, organisationId);
+
+            return Ok(result);
+        }
+        [Authorize(Roles = "Guest")]
+        [HttpGet("getCollectDataOrganizationSurvey")]
+        public async Task<IActionResult?> GetCollectDataOrganizationSurvey(int organizationSurveyId)
+        {
+            var organisationId = Convert.ToInt32(User.GetOrganisationID());
+            var result = await _organisationSurveyService.GetCollectDataOrganizationSurvey(organisationId);
 
             return Ok(result);
         }
@@ -104,10 +120,11 @@ namespace exp.Backend.Controller
         [HttpGet("getOrganizationPublicSurvey")]
         public async Task<IActionResult> GetOrganizationPublicSurvey(int organizationSurveyId)
         {
-            var result = await _organisationSurveyService.GetOrganizationSurvey(organizationSurveyId, false);
+            var result = await _organisationSurveyService.GetOrganizationSurvey(organizationSurveyId, null, false);
 
             return Ok(result);
         }
+        [Authorize(Roles = "Guest")]
         [HttpGet("getScoreSurveyReports")]
         public async Task<IActionResult> GetScoreSurveyReports(int organisationSurveyId)
         {
@@ -123,11 +140,12 @@ namespace exp.Backend.Controller
 
             return Ok(result);
         }
+        [Authorize(Roles = "Guest")]
         [HttpGet("getHistorySurvey")]
-        public async Task<IActionResult> GetHistorySurvey(int surveyId)
+        public IActionResult GetHistorySurvey(int surveyId)
         {
             var organisationId = Convert.ToInt32(User.GetOrganisationID());
-            var result = await _organisationSurveyService.GetHistorySurvey(surveyId, organisationId);
+            var result = _organisationSurveyService.GetHistorySurvey(surveyId, organisationId);
 
             return Ok(result);
         }
@@ -139,6 +157,29 @@ namespace exp.Backend.Controller
 
             return Ok(result);
         }
+        [AllowAnonymous]
+        [HttpGet("getPublicDetailsSurveys")]
+        public IActionResult GetPublicDetailsSurveys()
+        {
+            var result = _surveyService.GetPublicDetailsSurveys();
 
+            return Ok(result);
+        }
+        [AllowAnonymous]
+        [HttpGet("getLastVersionId")]
+        public IActionResult GetAwarenessLastVersionId(int surveyId)
+        {
+            var result = _surveyService.GetLastVersionId(surveyId);
+
+            return Ok(result);
+        }
+        [Authorize(Roles = ("Admin,Raports Viewer"))]
+        [HttpGet("getPublishedSurveyVersions")]
+        public IActionResult GetPublishedSurveyVersions()
+        {
+            var result = _surveyService.GetPublishedSurveyVersions();
+
+            return Ok(result);
+        }
     }
 }

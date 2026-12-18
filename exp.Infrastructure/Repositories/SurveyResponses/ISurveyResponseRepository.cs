@@ -7,6 +7,5 @@ namespace exp.Infrastructure.Repositories.SurveyResponses
     {
         IQueryable<SurveyResponse> GetAll();
         IQueryable<SurveyResponse> GetDetails();
-        IQueryable<SurveyResponse> GetForReports();
     }
 }

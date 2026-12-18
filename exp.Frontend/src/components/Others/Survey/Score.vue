@@ -1,12 +1,12 @@
 <template>
   <div class="inner-box mb-3">
     <div class="flex-between-center mb-3">
-      <h4 class="color-N-900 fw-600 ">
+      <h4 class="color-N-900 fw-600">
         <span v-if="index != ''">{{ index }}. </span> {{ modelValue.Title }}
       </h4>
-      <div v-if="$route.name!='first-survey'" @click="$emit('AIgenerate')" class="ai-icon"></div>
+      <div v-if="$route.name == 'survey'" @click="$emit('AIgenerate')" class="ai-icon"></div>
     </div>
-    <div class="d-flex gap-3 mb-4" v-if="modelValue.Attachments.length > 0">
+    <div class="d-flex gap-3 mb-4 wrap" v-if="modelValue.Attachments.length > 0">
       <button
         data
         v-for="(atch, index) in modelValue.Attachments"
@@ -60,7 +60,6 @@
       </div>
     </div>
   </div>
-
 </template>
 <script>
 import YellowMessageComponent from './YellowMessageComponent.vue'
@@ -86,7 +85,7 @@ export default {
       type: Number,
       default: 0,
     },
-   
+
     modelValue: {
       type: Object,
       default: {
@@ -166,12 +165,13 @@ export default {
       const obj = {
         QuestionId: this.modelValue.Id,
         OrganizationSurveyId: this.$route.params.surveyId,
-        Answer: selectedItem.Answer,
+        Answer: selectedItem.Answer.Id.toString(),
         Mentions: selectedItem.Mentions ?? null,
       }
-      const url = this.$route.name=='first-survey'
-        ? `/api/Survey/addPublicAnswersQuestion`
-        : `/api/Survey/addAnswersQuestion`
+      const url =
+        this.$route.name == 'first-survey'
+          ? `/api/Survey/addPublicAnswersQuestion`
+          : `/api/Survey/addAnswersQuestion`
       this.$axios
         .post(url, obj)
         .then((response) => {

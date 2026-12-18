@@ -1,21 +1,48 @@
 <template>
   <MenuComponent @scroll="ScrollToSection" @scroll-mobile="ScrollToSectionMobile"></MenuComponent>
-  <HeroSectionComponent @scroll="ScrollToSection" id="home"></HeroSectionComponent>
+  <HeroSectionComponent
+    :dataSquidex="dataSquidex?.section1"
+    @scroll="ScrollToSection"
+    id="home"
+  ></HeroSectionComponent>
 
   <div class="bg-light-2">
-    <AboutComponent></AboutComponent>
+    <AboutComponent :dataSquidex="dataSquidex?.section2"></AboutComponent>
     <div id="register">
       <RegisterCompanyComponent></RegisterCompanyComponent>
     </div>
   </div>
   <div class="bg-grey">
-    <SelfAssesmentComponent></SelfAssesmentComponent>
-    <SurveyTypesComponent @scroll="ScrollToSection" id="surveys"></SurveyTypesComponent
-    ><WhyRegisterComponent id="whyRegister"></WhyRegisterComponent>
-    <FirstRegistrationComponent @scroll="ScrollToSection"></FirstRegistrationComponent>
-    <FrequentlyAskedComponent id="faq"></FrequentlyAskedComponent>
+    <SelfAssesmentComponent
+      :dataSquidex="dataSquidex?.section4"
+      :surveyVersionId="surveyVersionId"
+    ></SelfAssesmentComponent>
+    <SurveyTypesComponent
+      :dataSquidex="dataSquidex?.section5"
+      @surveyVersionId="SaveSurveyVersion"
+      @scroll="ScrollToSection"
+      id="surveys"
+    ></SurveyTypesComponent>
+
+    <WhyRegisterComponent
+      :dataSquidex="dataSquidex?.section6"
+      id="whyRegister"
+    ></WhyRegisterComponent>
+    <FirstRegistrationComponent
+      :dataSquidex="dataSquidex?.section7"
+      @scroll="ScrollToSection"
+    ></FirstRegistrationComponent>
+
+    <LearnMoreComponent :dataSquidex="dataSquidex?.section9"></LearnMoreComponent>
+
+    <FrequentlyAskedComponent
+      :dataSquidex="dataSquidex?.section8"
+      id="faq"
+    ></FrequentlyAskedComponent>
     <ContactUsComponent id="contact"></ContactUsComponent>
-    <PartnersComponent></PartnersComponent>
+    <PartnersComponent :dataSquidex="dataSquidex?.section10"></PartnersComponent>
+    <!-- {{ query }} -->
+    <!-- {{ dataSquidex }} -->
   </div>
 </template>
 <script>
@@ -30,6 +57,8 @@ import FirstRegistrationComponent from '@/components/Others/HomePage/FirstRegist
 import FrequentlyAskedComponent from '@/components/Others/HomePage/FrequentlyAskedComponent.vue'
 import WhyRegisterComponent from '@/components/Others/HomePage/WhyRegisterComponent.vue'
 import ContactUsComponent from '@/components/Others/HomePage/ContactUsComponent.vue'
+import LearnMoreComponent from '@/components/Others/HomePage/LearnMoreComponent.vue'
+import { getHomePageQuery } from '@/graphs/homeGraph'
 
 export default {
   name: '',
@@ -45,15 +74,44 @@ export default {
     FrequentlyAskedComponent,
     SelfAssesmentComponent,
     ContactUsComponent,
+    LearnMoreComponent,
   },
   data() {
     return {
+      lang: 'en',
       codeOrganisation: null,
       organisationVat: null,
       emailRequest: null,
+      dataSquidex: null,
+      surveyVersionId: null,
+      loaders: {},
     }
   },
   methods: {
+    SaveSurveyVersion(obj) {
+      this.surveyVersionId = obj
+    },
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+
+      const query = getHomePageQuery(lang)
+      this.loaders.isSquidexDataLoaded = false
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findHomePageSingleton?.data
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          //transform images
+          cleanData = this.$utils.transformImageFields(cleanData)
+          this.dataSquidex = cleanData
+          this.loaders.isSquidexDataLoaded = true
+        })
+        .catch((error) => {
+          this.loaders.isSquidexDataLoaded = true
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     ScrollToSection(id) {
       const element = document.getElementById(id)
       if (element) {
@@ -71,13 +129,25 @@ export default {
       if (element) {
         const rect = element.getBoundingClientRect()
         const offset = rect.top + window.pageYOffset - 120
-        
+
         window.scrollTo({
           top: offset,
           behavior: 'smooth',
         })
       }
     },
+  },
+  async mounted() {
+    const hash = this.$route.hash
+    if (hash) {
+      setTimeout(() => {
+        const el = document.querySelector(hash)
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' })
+        }
+      }, 100)
+    }
+    await this.GetHomeDataSquidex()
   },
 }
 </script>

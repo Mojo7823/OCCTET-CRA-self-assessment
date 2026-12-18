@@ -158,6 +158,7 @@ namespace exp.Backend.Controller
                 throw new Exception();
             }
             var password = GenerateAccessCode.GeneratePassword();
+           
             var user = new ApplicationUser
             {
                 SecurityStamp = Guid.NewGuid().ToString(),
@@ -193,11 +194,11 @@ namespace exp.Backend.Controller
                 if (error.Message != "Organisation already exists!")
                 {
                     await _userManager.DeleteAsync(user);
-                    throw error ?? new Exception();
+                    throw new Exception(error.ToString());
                 }
                 else
                 {
-                    throw error ?? new Exception();
+                    throw new Exception();
                 }
             }
             return BadRequest();

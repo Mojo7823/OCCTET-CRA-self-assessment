@@ -7,29 +7,29 @@ public partial class Question
 {
     public int Id { get; set; }
 
-    public string Name { get; set; } = null!;
+    public int OrderIndex { get; set; }
 
-    public string? Description { get; set; }
+    public int? SectionId { get; set; }
 
-    public int SectionId { get; set; }
+    public int SurveyVersionId { get; set; }
 
-    public int QuestionTypeId { get; set; }
+    public int AnswearTypeId { get; set; }
 
-    public bool IsDeleted { get; set; }
+    public string? ContentTag { get; set; }
 
-    public int? Position { get; set; }
+    public virtual ICollection<AnswearOptionFollowupQuestion> AnswearOptionFollowupQuestions { get; set; } = new List<AnswearOptionFollowupQuestion>();
 
-    public int? ParrentAnswerId { get; set; }
+    public virtual ICollection<AnswearOption> AnswearOptions { get; set; } = new List<AnswearOption>();
 
-    public virtual ICollection<AnswersPrompt> AnswersPrompts { get; set; } = new List<AnswersPrompt>();
+    public virtual AnswearType AnswearType { get; set; } = null!;
 
-    public virtual AnswersPrompt? ParrentAnswer { get; set; }
+    public virtual ICollection<QuestionAnnex> QuestionAnnexes { get; set; } = new List<QuestionAnnex>();
 
-    public virtual ICollection<QuestionAttachment> QuestionAttachments { get; set; } = new List<QuestionAttachment>();
+    public virtual ICollection<QuestionTranslation> QuestionTranslations { get; set; } = new List<QuestionTranslation>();
 
-    public virtual QuestionType QuestionType { get; set; } = null!;
-
-    public virtual SurveySection Section { get; set; } = null!;
+    public virtual Section? Section { get; set; }
 
     public virtual ICollection<SurveyResponse> SurveyResponses { get; set; } = new List<SurveyResponse>();
+
+    public virtual SurveyVersion SurveyVersion { get; set; } = null!;
 }

@@ -6,6 +6,5 @@ namespace exp.Infrastructure.Repositories.ActivitySectors
     public interface IActivitySectorRepository : IGenericRepository<ActivitySector>
     {
         IQueryable<ActivitySector> GetAll();
-        IQueryable<ActivitySector> GetForReports();
     }
 }

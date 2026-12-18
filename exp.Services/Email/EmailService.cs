@@ -1,36 +1,41 @@
 ﻿using exp.Models.Helpers;
+using exp.Services.Languages;
+using exp.Services.Squidex;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Options;
 using MimeKit;
 using MimeKit.Text;
 using MimeKit.Utils;
-using System.Xml;
+using System.Text;
 
 namespace exp.Services.Email
 {
     public interface IEmailService
     {
         void Send(string to, string subject, string html, string? from = null);
-        public void SendMailRegister(bool forApprove, string contactEmail, string vat, string companyName, string? appUrl = null, string? accessCode = null);
-        public void SendEmailAccessCode(string contactEmail, string appUrl, string accessCode, string bodyText, string vat, string companyName);
-        public void SendTemplate(string to, string subject, string html, string? from = null);
-        public void SendRequestForCodeEmail(string contactEmail, string userEmailRequest, string organizationName, string organizationVat, string appUrl);
-        public void NotifyAdmin(string contactEmail, string vat, string companyName, string appUrl);
-        public void RejectedRequest(string contactEmail, string? appUrl, string vat, string companyName);
+        Task SendMailRegister(bool forApprove, string contactEmail, string vat, string companyName, string? appUrl = null, string? accessCode = null);
+        Task SendEmailAccessCode(string contactEmail, string appUrl, string accessCode, string vat, string companyName);
+        void SendTemplate(string to, string subject, string html, string? from = null);
+        void SendRequestForCodeEmail(string contactEmail, string userEmailRequest, string organizationName, string organizationVat, string appUrl);
+        void NotifyAdmin(string contactEmail, string vat, string companyName, string appUrl);
+        Task RejectedRequest(string contactEmail, string? appUrl, string vat, string companyName);
     }
 
     public class EmailService : IEmailService
     {
         private readonly VaultSettings _vaultSettings;
         private readonly IWebHostEnvironment _env;
-
-        public EmailService(VaultSettings vaultSettings, IWebHostEnvironment env)
+        private readonly ISquidexService _squidexService;
+        private readonly ILanguageService _languageService;
+        public EmailService(VaultSettings vaultSettings, IWebHostEnvironment env, ISquidexService squidexService, ILanguageService languageService)
         {
             _vaultSettings = vaultSettings;
             _env = env;
+            _squidexService = squidexService;
+            _languageService = languageService;
         }
+
         public void NotifyAdmin(string contactEmail, string vat, string companyName, string appUrl)
         {
             string basePath = _env.WebRootPath ?? _env.ContentRootPath;
@@ -43,93 +48,102 @@ namespace exp.Services.Email
             }
 
             var htmlText = File.ReadAllText(emailPath);
-            htmlText = htmlText.Replace("[Link]", appUrl + "/requests" );
+            htmlText = htmlText.Replace("[Link]", appUrl + "/requests");
             htmlText = htmlText.Replace("[BaseLink]", appUrl);
             htmlText = htmlText.Replace("[vat]", vat);
             htmlText = htmlText.Replace("[companyName]", companyName);
 
             SendTemplate(contactEmail, "New request", htmlText);
         }
-        public void SendMailRegister(bool forApprove, string contactEmail, string vat, string companyName, string? appUrl, string? accessCode = null)
+        public async Task SendMailRegister(bool forApprove, string contactEmail, string vat, string companyName, string? appUrl = null, string? accessCode = null)
         {
             string basePath = _env.WebRootPath ?? _env.ContentRootPath;
 
-
             if (!forApprove)
             {
-                string emailPath = System.IO.Path.Combine(basePath, "EmailTemplates/ConfirmEmail.tem");
 
-                if (!File.Exists(emailPath))
+                var codeIso = _languageService.GetCurrentIsoCode();
+                var templateName = $"confirmemail-{codeIso}.tem";
+                var file = await _squidexService.GetAsset(templateName);
+                if (file.Content == null)
                 {
                     throw new Exception("Template not found!");
                 }
+                var htmlText = Encoding.UTF8.GetString(file.Content);
+                using var reader = new StringReader(htmlText);
+                var subject = reader.ReadLine() ?? "Company Registration";
+                htmlText = reader.ReadToEnd();
 
-                var htmlText = File.ReadAllText(emailPath);
                 htmlText = htmlText.Replace("[Link]", appUrl + "/confirm-email?code=" + accessCode);
                 htmlText = htmlText.Replace("[BaseLink]", appUrl);
                 htmlText = htmlText.Replace("[vat]", vat);
                 htmlText = htmlText.Replace("[companyName]", companyName);
-                SendTemplate(contactEmail, "Company Registration", htmlText);
+                SendTemplate(contactEmail, subject, htmlText);
             }
             else
             {
-                string emailPath = System.IO.Path.Combine(basePath, "EmailTemplates/CompanyRequest.tem");
-
-                if (!File.Exists(emailPath))
+                var codeIso = _languageService.GetCurrentIsoCode();
+                var templateName = $"companyrequest-{codeIso}.tem";
+                var file = await _squidexService.GetAsset(templateName);
+                if (file.Content == null)
                 {
                     throw new Exception("Template not found!");
                 }
+                var htmlText = Encoding.UTF8.GetString(file.Content);
+                using var reader = new StringReader(htmlText);
+                var subject = reader.ReadLine() ?? "Company Registration";
+                htmlText = reader.ReadToEnd();
 
-
-                var htmlText = File.ReadAllText(emailPath);
                 htmlText = htmlText.Replace("[BaseLink]", appUrl);
                 htmlText = htmlText.Replace("[vat]", vat);
                 htmlText = htmlText.Replace("[companyName]", companyName);
-                SendTemplate(contactEmail, "Company Registration", htmlText);
+                SendTemplate(contactEmail, subject, htmlText);
             }
 
         }
-        public void SendEmailAccessCode(string contactEmail, string? appUrl, string? accessCode, string bodyText, string vat, string companyName)
+        public async Task SendEmailAccessCode(string contactEmail, string? appUrl, string? accessCode, string vat, string companyName)
         {
-            string basePath = _env.WebRootPath ?? _env.ContentRootPath;
-
-            string emailPath = System.IO.Path.Combine(basePath, "EmailTemplates/AccessCodeEmail.tem");
-
-            if (!File.Exists(emailPath))
+            var codeIso = _languageService.GetCurrentIsoCode();
+            var templateName = $"accesscodeemail-{codeIso}.tem";
+            var file = await _squidexService.GetAsset(templateName);
+            if (file.Content == null)
             {
                 throw new Exception("Template not found!");
             }
+            var htmlText = Encoding.UTF8.GetString(file.Content);
+            using var reader = new StringReader(htmlText);
+            var subject = reader.ReadLine() ?? "Access Code";
+            htmlText = reader.ReadToEnd();
 
-            var htmlText = File.ReadAllText(emailPath);
             htmlText = htmlText.Replace("[AccessCode]", accessCode);
             htmlText = htmlText.Replace("[BaseLink]", appUrl);
-            htmlText = htmlText.Replace("[BodyText]", bodyText);
             htmlText = htmlText.Replace("[vat]", vat);
             htmlText = htmlText.Replace("[companyName]", companyName);
 
-            SendTemplate(contactEmail, "Access Code", htmlText);
+            SendTemplate(contactEmail, subject, htmlText);
 
         }
-        public void RejectedRequest(string contactEmail, string? appUrl, string vat, string companyName)
+        public async Task RejectedRequest(string contactEmail, string? appUrl, string vat, string companyName)
         {
-            string basePath = _env.WebRootPath ?? _env.ContentRootPath;
-
-            string emailPath = System.IO.Path.Combine(basePath, "EmailTemplates/CompanyRequestRejected.tem");
-
-            if (!File.Exists(emailPath))
+            var codeIso = _languageService.GetCurrentIsoCode();
+            var templateName = $"companyrequestrejected-{codeIso}.tem";
+            var file = await _squidexService.GetAsset(templateName);
+            if (file.Content == null)
             {
                 throw new Exception("Template not found!");
             }
+            var htmlText = Encoding.UTF8.GetString(file.Content);
+            using var reader = new StringReader(htmlText);
+            var subject = reader.ReadLine() ?? "Occtet rejected request";
+            htmlText = reader.ReadToEnd();
 
-            var htmlText = File.ReadAllText(emailPath);
             htmlText = htmlText.Replace("[BaseLink]", appUrl);
             htmlText = htmlText.Replace("[vat]", vat);
             htmlText = htmlText.Replace("[companyName]", companyName);
 
-            SendTemplate(contactEmail, "Occtet rejected request", htmlText);
+            SendTemplate(contactEmail, subject, htmlText);
 
         }
-
         public void SendRequestForCodeEmail(string contactEmail, string userEmailRequest, string organizationName, string organisationVat, string appUrl)
         {
             string basePath = _env.WebRootPath ?? _env.ContentRootPath;

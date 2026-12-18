@@ -33,6 +33,7 @@
                   :allow-empty="false"
                   deselect-label=""
                   select-label=""
+                  label="textSize"
                   @select="GetCompaniesData()"
                 ></multiselect>
 
@@ -111,9 +112,8 @@
           <div class="col-12 col-xl-6 mb-4 mb-xxl-0">
             <div class="white-box medium px-0">
               <h4 class="px-4 mb-12-px">Countries Summary</h4>
-              <LoaderReportCountriesComponent
-                v-if="!areCountriesLoaded && this.countries.length == 0"
-              >
+
+              <LoaderReportCountriesComponent v-if="!areCountriesLoaded && countries.length == 0">
               </LoaderReportCountriesComponent>
               <div v-if="countries.length > 0" class="wrapper">
                 <div
@@ -123,7 +123,6 @@
                   :class="{ selected: item.name == selectedCountryName }"
                 >
                   <div>
-                   
                     <img :src="ShowDynamicImageFlag('', item.iso)" alt="flag" class="img-flag" />
                     {{ item.name }}
                   </div>
@@ -134,22 +133,45 @@
                 <img src="@/assets/images/not-found.webp" alt="" />
                 <h4>No result</h4>
               </div>
+              <hr class="mt-3 mx-3" />
+              <div class="flex-between-center px-4 mt-3">
+                <div class="color-N-900 fw-600 flex gap-2">
+                  <h4>{{ countries.length }}</h4>
+                  <h6>Countries</h6>
+                </div>
+                <div class="color-N-900 fw-600 flex gap-2">
+                  <h4>{{ companiesTotalNumber }}</h4>
+                  <h6>Companies</h6>
+                </div>
+              </div>
             </div>
           </div>
           <div class="col-12 col-xl-6 h-100">
             <div class="white-box medium pb-0">
               <h4 class="mb-12-px">Company size</h4>
-              
+
               <DonutChartComponent
                 :companySizes="donutChartData"
                 v-if="isMapLoaded"
               ></DonutChartComponent>
             </div>
           </div>
+          <div class="col-12 mt-4">
+            <BubbleChartComponent :bubbleData="bubbleChartData"></BubbleChartComponent>
+          </div>
+          <div class="col-12 mt-4">
+            <div class="white-box">
+              <h2 class="fw-600 color-N-900 mb-3">Surveys section</h2>
+              <h6 class="fs-13px color-N-400">
+                * The report displays grouped results based on the responses from the company’s most
+                recently completed survey.
+              </h6>
+            </div>
+          </div>
           <div class="col-12 col-xl-4 h-100 mt-4">
             <div class="white-box small">
               <h4 class="fs-20px fw-600 color-N-900 mb-34-px">CRA Regulation Apply</h4>
-              
+
               <BarChartComponent
                 :answers="craRegulationApply"
                 v-if="isMapLoaded"
@@ -163,7 +185,7 @@
           <div class="col-12 col-xl-4 h-100 mt-4">
             <div class="white-box small">
               <h4 class="fs-20px fw-600 color-N-900 mb-34-px">Awareness Survey</h4>
-              
+
               <BarChartComponent :answers="awarenessSurvey" v-if="isMapLoaded"></BarChartComponent>
               <h6 class="fs-13px color-N-400">
                 * Survey can be completed either without an account (anonymous user) or with an
@@ -174,16 +196,32 @@
           <div class="col-12 col-xl-4 h-100 my-4">
             <div class="white-box small">
               <h4 class="fs-20px fw-600 color-N-900 mb-34-px">Awareness of The CRA</h4>
-              
+
               <BarChartComponent :answers="awarenessCra" v-if="isMapLoaded"></BarChartComponent>
             </div>
           </div>
-         
-          <div class="col-12 mb-4">
-            <BubbleChartComponent :bubbleData="bubbleChartData"></BubbleChartComponent>
+          <div class="col-12 h-100 mt-4">
+            <div class="white-box">
+              <h4 class="fs-20px fw-600 color-N-900 mb-34-px">Data collection survey</h4>
+              <div class="row">
+                <div
+                  v-for="(item, index) in dataCollectionSurvey"
+                  :key="index"
+                  class="col-12 col-md-6"
+                >
+                  <h5 class="fw-600 color-N-900 mb-34-px">{{ item?.QuestionName }}</h5>
+                  <BarChartComponent
+                    :answers="item?.Answers"
+                    v-if="isMapLoaded"
+                  ></BarChartComponent>
+                </div>
+              </div>
+            </div>
           </div>
+
           <div class="col-12">
             <RadialChartComponent
+              @refreshChart="GetMaturityCategories"
               v-if="isMapLoaded"
               :report="maturityCategories"
             ></RadialChartComponent>
@@ -207,6 +245,7 @@ import LoaderBarChartComponent from '@/components/Loaders/LoaderBarChartComponen
 import LoaderDonutComponent from '@/components/Loaders/LoaderDonutComponent.vue'
 import RadialChartComponent from '@/components/Others/Reports/RadialChartComponent.vue'
 import BubbleChartComponent from '@/components/Others/Reports/BubbleChartComponent.vue'
+import { getOrganisationSizesQuery } from '@/graphs/companySizesGraph'
 export default {
   name: 'MapChart',
   components: {
@@ -222,6 +261,7 @@ export default {
   },
   data() {
     return {
+      companiesTotalNumber: null,
       maxValueCountries: null,
       isMapLoaded: true,
       myChart: null,
@@ -235,7 +275,7 @@ export default {
       },
       loaders: {},
       countriesMultiselect: [],
-      companySizes: ['Micro (1–9)', 'Small (10–49)', 'Medium (50–249)', 'Large (250+)'],
+      companySizes: [],
       activitySectors: [],
       donutChartData: null,
       maturityCategories: {},
@@ -244,9 +284,11 @@ export default {
       awarenessCra: null,
       bubbleChartData: null,
       areCountriesLoaded: false,
+      dataCollectionSurvey: {},
     }
   },
-  mounted() {
+  async mounted() {
+    await this.GetOrganisationSizesSquidex()
     this.GetCompaniesData()
     window.addEventListener('resize', this.HandleResize)
   },
@@ -254,6 +296,23 @@ export default {
     window.removeEventListener('resize', this.HandleResize)
   },
   methods: {
+    async GetOrganisationSizesSquidex() {
+      const lang = this.$utils.getCookie()
+      const query = getOrganisationSizesQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findOrganisationSizesSingleton
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          cleanData = this.$utils.transformImageFields(cleanData)
+          this.companySizes = cleanData?.data?.sizes
+          // const obj = this.companySizes?.find((item) => item.size === this.company.CompanySize)
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     HandleResize() {
       if (this.myChart) {
         this.myChart.resize()
@@ -383,6 +442,30 @@ export default {
           this.$utils.ToastNotifySomethingWentWrong()
         })
     },
+    GetDataCollectionSurveyReport() {
+      this.loaders.loaderCollectionSurvey = true
+      const body = {
+        ...(this.filter.Interval && {
+          StartDate: this.filter.Interval[0],
+        }),
+        ...(this.filter.Interval && {
+          EndDate: this.filter.Interval[1],
+        }),
+        ...(this.filter.Country && { CountryId: this.filter.Country.Id }),
+        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize?.key }),
+        ...(this.filter.ActivitySector && { ActivityDomainId: this.filter.ActivitySector.Id }),
+      }
+      this.$axios
+        .post(`/api/Report/getCollectionSurveyReport`, body)
+        .then((response) => {
+          this.loaders.loaderCollectionSurvey = false
+          this.dataCollectionSurvey = response.data
+        })
+        .catch(() => {
+          this.loaders.loaderCollectionSurvey = false
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     GetActivitySectorsMultiselect() {
       this.activitySectors = []
       this.loaders.loaderMultiselectActivitySectors = true
@@ -408,7 +491,7 @@ export default {
           EndDate: this.filter.Interval[1],
         }),
         ...(this.filter.Country && { CountryId: this.filter.Country.Id }),
-        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize }),
+        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize?.key }),
         ...(this.filter.ActivitySector && { ActivityDomainId: this.filter.ActivitySector.Id }),
       }
       this.GetOrganisationsBySize()
@@ -417,10 +500,12 @@ export default {
       this.GetAwarenessTheCra()
       this.GetBubbleChartData()
       this.GetMaturityCategories()
+      this.GetDataCollectionSurveyReport()
       this.$axios
         .post(`/api/Report/getOrganisationsOnCountries`, searchParams)
         .then((response) => {
-          const dataCountries1 = response.data
+          this.companiesTotalNumber = response.data.TotalCompanies
+          const dataCountries1 = response.data.Countries
           const mappedDataCountries = dataCountries1.map((item) => ({
             name: item.Name,
             value: item.Count,
@@ -450,7 +535,14 @@ export default {
           this.$utils.ToastNotifySomethingWentWrong()
         })
     },
-    GetMaturityCategories() {
+    async GetMaturityCategories(versionId) {
+      if (!versionId) {
+        const response = await this.$axios.get('/api/Survey/getPublishedSurveyVersions')
+        var surveyVersion = response.data.reduce((max, current) => {
+          return current.Name > max.Name ? current : max
+        })
+      }
+
       const searchParams = {
         ...(this.filter.Interval && {
           StartDate: this.filter.Interval[0],
@@ -459,8 +551,9 @@ export default {
           EndDate: this.filter.Interval[1],
         }),
         ...(this.filter.Country && { CountryId: this.filter.Country.Id }),
-        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize }),
+        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize?.key }),
         ...(this.filter.ActivitySector && { ActivityDomainId: this.filter.ActivitySector.Id }),
+        VersionId: versionId ? versionId : surveyVersion.Id,
       }
       this.$axios
         .post(`/api/Report/getMaturityCategories`, searchParams)
@@ -471,6 +564,7 @@ export default {
           this.$utils.ToastNotifySomethingWentWrong()
         })
     },
+
     GetOrganisationsBySize() {
       const searchParams = {
         ...(this.filter.Interval && {
@@ -480,13 +574,24 @@ export default {
           EndDate: this.filter.Interval[1],
         }),
         ...(this.filter.Country && { CountryId: this.filter.Country.Id }),
-        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize }),
+        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize?.key }),
         ...(this.filter.ActivitySector && { ActivityDomainId: this.filter.ActivitySector.Id }),
       }
       this.$axios
         .post(`/api/Report/getOrganizationsBySize`, searchParams)
         .then((response) => {
-          this.donutChartData = response.data
+          const rawData = response.data || []
+
+          this.donutChartData = rawData.map((item) => {
+            const matchingSize = this.companySizes.find(
+              (cSize) => cSize.size.toLowerCase() === item.Name.toLowerCase(),
+            )
+
+            return {
+              ...item,
+              Name: matchingSize ? matchingSize.textSize : item.Name,
+            }
+          })
         })
         .catch((error) => {
           this.$utils.ToastNotifySomethingWentWrong()
@@ -501,7 +606,7 @@ export default {
           EndDate: this.filter.Interval[1],
         }),
         ...(this.filter.Country && { CountryId: this.filter.Country.Id }),
-        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize }),
+        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize?.key }),
         ...(this.filter.ActivitySector && { ActivityDomainId: this.filter.ActivitySector.Id }),
       }
       this.$axios
@@ -522,7 +627,7 @@ export default {
           EndDate: this.filter.Interval[1],
         }),
         ...(this.filter.Country && { CountryId: this.filter.Country.Id }),
-        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize }),
+        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize?.key }),
         ...(this.filter.ActivitySector && { ActivityDomainId: this.filter.ActivitySector.Id }),
       }
       this.$axios
@@ -543,7 +648,7 @@ export default {
           EndDate: this.filter.Interval[1],
         }),
         ...(this.filter.Country && { CountryId: this.filter.Country.Id }),
-        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize }),
+        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize?.key }),
         ...(this.filter.ActivitySector && { ActivityDomainId: this.filter.ActivitySector.Id }),
       }
       this.$axios
@@ -564,7 +669,7 @@ export default {
           EndDate: this.filter.Interval[1],
         }),
         ...(this.filter.Country && { CountryId: this.filter.Country.Id }),
-        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize }),
+        ...(this.filter.CompanySize && { CompanySize: this.filter.CompanySize?.key }),
         ...(this.filter.ActivitySector && { ActivityDomainId: this.filter.ActivitySector.Id }),
       }
       this.$axios
@@ -611,14 +716,15 @@ export default {
 }
 
 .white-box .wrapper {
-  max-height: 189px;
+  min-height: 126px;
+  max-height: 126px;
   overflow-x: auto;
   scrollbar-color: #0168a3 transparent;
   scrollbar-width: thin;
 }
 
 .item {
-  min-height: 38px;
+  min-height: 32px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -664,10 +770,11 @@ export default {
 .bg-white {
   background-color: var(--neutral-50) !important;
   overflow-x: hidden;
+  height: auto;
 }
 
 .bg-points {
-  min-height: 250vh;
+  min-height: 350vh;
   /*background-image: url('@/assets/images/bg-points.png');*/
 }
 
@@ -710,7 +817,7 @@ h4 {
     position: absolute;
     width: 100%;
     z-index: 2;
-    bottom: -1200px;
+    bottom: -1900px;
   }
 
   .chart-container {

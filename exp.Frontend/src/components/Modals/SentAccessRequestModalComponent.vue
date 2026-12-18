@@ -17,10 +17,10 @@
           ></button>
         </div>
         <div class="modal-body text-center">
-          <h1 class="title">Organization already exists!</h1>
-          <h4 class="mb-2 color-N-700">You can request access from the owner to continue.</h4>
+          <h1 class="title">{{dataSquidex?.title}}</h1>
+          <h4 class="mb-2 color-N-700">{{dataSquidex?.message}}</h4>
           <button type="button" @click="SentRequest()" class="btn btn-primary mt-4 mx-auto">
-            Send request
+            {{ dataSquidex?.btn }}
           </button>
         </div>
       </div>
@@ -28,6 +28,7 @@
   </div>
 </template>
 <script>
+import { getSendAccessQuery } from '@/graphs/sendAccessRequestGraph'
 export default {
   name: 'SeeAccessRequestModal',
   props: {
@@ -37,6 +38,7 @@ export default {
   },
   data() {
     return {
+      dataSquidex: null,
       request: {
         Name: '',
         Email: '',
@@ -45,6 +47,22 @@ export default {
     }
   },
   methods: {
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+
+      const query = getSendAccessQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findSentAccessRequestSingleton?.data
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          this.dataSquidex = cleanData
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     async SentRequest() {
       this.$store.commit('SET_LOADER', true)
       await new Promise((resolve) => grecaptcha.ready(resolve))
@@ -55,14 +73,14 @@ export default {
         OrganisationVat: this.request.Vat,
         MemberRequestEmail: this.request.Email,
         MemberRequestName: this.request.Name,
-        CaptchaToken:token
+        CaptchaToken: token,
       }
       this.$axios
         .post(`/api/Organisation/sendEmailToOwner?${new URLSearchParams(searchParams)}`)
         .then((response) => {
           this.$store.commit('SET_LOADER', false)
           $('#sentAccessRequest').modal('hide')
-          this.$utils.ToastNotify('success', 'Access request has been sent')
+          this.$utils.ToastNotify('success', this.dataSquidex?.accessRequestSent)
         })
         .catch(() => {
           this.$store.commit('SET_LOADER', false)
@@ -82,8 +100,11 @@ export default {
     },
   },
   mounted() {
-    this.$loadRecaptchaScript();
+    this.$loadRecaptchaScript()
   },
+  created(){
+    this.GetHomeDataSquidex()
+  }
 }
 </script>
 <style scoped>

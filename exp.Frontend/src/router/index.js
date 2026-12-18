@@ -3,6 +3,7 @@ import HomeView from '../views/Layouts/PublicLayout.vue'
 import token from '@/services/token.service'
 import store from '../store/vuex'
 import setBreadcrumbPage from './setBreadcrumbPages'
+import { getBreadcrumbsQuery } from '@/graphs/breadcrumbsGraph'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -30,6 +31,16 @@ const router = createRouter({
           path: '/',
           name: 'home',
           component: () => import('../views/PublicLayout/HomeView.vue'),
+        },
+        {
+          path: '/cra-requirements',
+          name: 'cra-requirements',
+          component: () => import('../views/PublicLayout/CRARequirements.vue'),
+        },
+        {
+          path: '/tools',
+          name: 'tools',
+          component: () => import('../views/PublicLayout/ToolsView.vue'),
         },
         {
           path: '/confirm-email',
@@ -128,7 +139,7 @@ const router = createRouter({
             requiresAuth: true,
             requiresAccessCode: true,
             breadCrumb(route) {
-              return setBreadcrumbPage.SurveyBreadcrumb(route)
+              return setBreadcrumbPage.SurveyBreadcrumb(route, store.state?.breadCrumb?.surveysPage)
             },
           },
         },
@@ -143,7 +154,7 @@ const router = createRouter({
               const surveyName = route.params.surveyName
               return [
                 {
-                  text: 'Surveys',
+                  text: store.state?.breadCrumb?.surveysPage,
                   to: { name: 'surveys' },
                 },
               ]
@@ -186,7 +197,7 @@ const router = createRouter({
             requiresAuth: true,
             requiresAccessCode: true,
             breadCrumb(route) {
-              return setBreadcrumbPage.SurveysByCategoryBreadcrumb(route)
+              return setBreadcrumbPage.SurveysByCategoryBreadcrumb(route, this.$store.state?.breadCrumb?.surveysPage)
             },
           },
         },

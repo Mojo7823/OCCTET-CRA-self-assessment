@@ -15,7 +15,9 @@ namespace exp.Infrastructure.Repositories.Countries
 
         public IQueryable<Country> GetAll()
         {
-            return _surveyDBContext.Countries.Include(x => x.Organisations);
+            return _surveyDBContext.Countries
+                .Include(x => x.Organisations)
+                .Include(x => x.CountryTranslations);
         }
 
     }

@@ -16,22 +16,17 @@ namespace exp.Infrastructure.Repositories.SurveyResponses
 
         public IQueryable<SurveyResponse> GetAll()
         {
-            return _context.SurveyResponses.Include(x => x.Question)
-                                                .ThenInclude(x => x.ParrentAnswer);
+            return _context.SurveyResponses
+                .Include(x => x.Question)
+                     .ThenInclude(x => x.AnswearOptions) 
+                .Include(x => x.Question)
+                     .ThenInclude(x => x.AnswearOptionFollowupQuestions);
         }
         public IQueryable<SurveyResponse> GetDetails()
         {
             return _context.SurveyResponses
-                .Include(x => x.OrganisationSurvey)
-                .Include(x => x.Question)
-                    .ThenInclude(x => x.Section)
-                .Include(x => x.Question)
-                    .ThenInclude(x => x.ParrentAnswer);
+                .Include(x => x.Question);
         }
-        public IQueryable<SurveyResponse> GetForReports()
-        {
-            return _context.SurveyResponses
-                .Include(x => x.OrganisationSurvey);
-        }
+     
     }
 }

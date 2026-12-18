@@ -22,5 +22,16 @@
         #endregion
 
         public required string AgentCopilotBearer { get; set; }
+
+        #region AI Assistant (streaming)
+        public required string AiAssistantUrl { get; set; }
+        public required string AiAssistantBearer { get; set; }
+        #endregion
+
+        #region Squidex
+        public string SquidexDomain { get; set; }
+        public string SquidexClientId { get; set; }
+        public string SquidexClientSecret{ get; set; }
+        #endregion
     }
 }

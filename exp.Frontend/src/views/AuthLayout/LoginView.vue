@@ -146,36 +146,32 @@ export default {
     async Login() {
       this.$store.commit('SET_LOADER', true)
 
-      // ---------------------
-      await new Promise((resolve) => grecaptcha.ready(resolve))
-      const token = await grecaptcha.execute(import.meta.env.VITE_GOOGLE_RECAPCHA_PUBLIC, {
-        action: 'login',
-      })
-
-      this.user.CaptchaToken = token
-      this.$axios
-        .post(`/api/Auth/login`, this.user)
-        .then((response) => {
-          if (response.data.Is2FactorRequired) {
-            this.$accessCode.removeData()
-            tokenService.removeAuthTokens()
-            this.provider = response.data.Provider
-            this.$store.commit('SET_LOADER', false)
-            this.isLoginSent = true
-          } else {
-            this.$accessCode.removeData()
-            tokenService.setJwtToken(response.data.AccessToken)
-            tokenService.setRefreshToken(response.data.RefreshToken)
-            this.$store.commit('SET_LOADER', false)
-            this.SelectPageByRole()
-          }
-        })
-        .catch((error) => {
-          this.$store.commit('SET_LOADER', false)
-          this.$utils.ToastNotifySomethingWentWrong()
+      try {
+        await new Promise((resolve) => grecaptcha.ready(resolve))
+        const token = await grecaptcha.execute(import.meta.env.VITE_GOOGLE_RECAPCHA_PUBLIC, {
+          action: 'login',
         })
 
-      //-------------------------
+        this.user.CaptchaToken = token
+
+        const response = await this.$axios.post(`/api/Auth/login`, this.user)
+
+        if (response.data.Is2FactorRequired) {
+          this.$accessCode.removeData()
+          tokenService.removeAuthTokens()
+          this.provider = response.data.Provider
+          this.isLoginSent = true
+        } else {
+          this.$accessCode.removeData()
+          tokenService.setJwtToken(response.data.AccessToken)
+          tokenService.setRefreshToken(response.data.RefreshToken)
+          await this.SelectPageByRole()
+        }
+      } catch (error) {
+        this.$utils.ToastNotifySomethingWentWrong()
+      } finally {
+        this.$store.commit('SET_LOADER', false)
+      }
     },
     async CheckCode() {
       this.$store.commit('SET_LOADER', true)
@@ -188,7 +184,7 @@ export default {
         Email: this.user.Username,
         Token: this.code,
         Provider: this.provider,
-        CaptchaToken:this.user.CaptchaToken
+        CaptchaToken: this.user.CaptchaToken,
       }
       this.$axios
         .post(`/api/Auth/validateOTPFor2Factor`, obj)

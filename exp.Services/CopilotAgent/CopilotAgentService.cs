@@ -21,7 +21,7 @@ namespace exp.Services.CopilotAgent
             _httpClient = new HttpClient();
             _organizationRepository = organizationRepository;
             _vaultSettings = vaultSettings;
-            _dataProtector = dataProtectionProvider.CreateProtector("DataProtectionKey");
+            _dataProtector = dataProtectionProvider.CreateProtector("OCCTET.Survey.AnswerProtection");
         }
 
         private async Task<CopilotAgentConversationViewModel> StartConversation()

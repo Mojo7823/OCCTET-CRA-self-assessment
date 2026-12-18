@@ -1,5 +1,6 @@
 ﻿using exp.backend.Auth;
 using exp.Models.ViewModels;
+using exp.Services.AiAssistant;
 using exp.Services.CopilotAgent;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -13,27 +14,38 @@ namespace exp.Backend.Controller
     public class AssistentController : ControllerBase
     {
         private readonly ICopilotAgentService _agentService;
-        public AssistentController(ICopilotAgentService agentService) 
+        private readonly IAiAssistantService _aiAssistantService;
+        public AssistentController(ICopilotAgentService agentService, IAiAssistantService aiAssistantService)
         {
             _agentService = agentService;
+            _aiAssistantService = aiAssistantService;
         }
 
-        [EnableRateLimiting("sliding")]
-        [Authorize(Roles = "Guest")]
-        [HttpPost("sendMessage")]
-        public async Task<IActionResult> SendMessage(PromtForAgentResponseViewmodel prompt)
-        {
-            var organisationId = Convert.ToInt32(User.GetOrganisationID());
+        //[EnableRateLimiting("sliding")]
+        //[Authorize(Roles = "Guest")]
+        //[HttpPost("sendMessage")]
+        //public async Task<IActionResult> SendMessage(PromtForAgentResponseViewmodel prompt)
+        //{
+        //    var organisationId = Convert.ToInt32(User.GetOrganisationID());
 
-            var result = await _agentService.SendMessage(prompt, organisationId);
-            return Ok(result);
-        }
+        //    var result = await _agentService.SendMessage(prompt, organisationId);
+        //    return Ok(result);
+        //}
+        //[EnableRateLimiting("sliding")]
+        //[Authorize(Roles = "Admin")]
+        //[HttpPost("sendMessageAdm")]
+        //public async Task<IActionResult> SendMessageAdm(PromtForAgentResponseAdmViewmodel prompt)
+        //{
+        //    var result = await _agentService.SendMessageAdm(prompt);
+        //    return Ok(result);
+        //}
         [EnableRateLimiting("sliding")]
-        [Authorize(Roles = "Admin")]
-        [HttpPost("sendMessageAdm")]
-        public async Task<IActionResult> SendMessageAdm(PromtForAgentResponseAdmViewmodel prompt)
+        [HttpPost("ask")]
+        public async Task<IActionResult> Ask(PromtForAgentResponseViewmodel prompt, CancellationToken ct)
         {
-            var result = await _agentService.SendMessageAdm(prompt);
+            int? organisationId = !string.IsNullOrEmpty(User.GetOrganisationID())? Convert.ToInt32(User.GetOrganisationID()) : null;
+
+            var result = await _aiAssistantService.AskAsync(prompt.Prompt, organisationId, ct);
             return Ok(result);
         }
     }

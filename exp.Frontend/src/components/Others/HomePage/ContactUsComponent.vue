@@ -8,38 +8,42 @@
         v-slot="{ errors }"
       >
         <div class="row">
-          <div class="col-12 col-lg-5 col-xl-6 paddings px-5 px-lg-auto">
-            <h1 class="title">Contact us</h1>
+          <div v-if="dataSquidex?.title" class="col-12 col-lg-5 col-xl-6 paddings px-5 px-lg-auto d-flex flex-column justify-content-center">
+            <h1 class="title">{{ dataSquidex?.title }}</h1>
             <div>
-              <label for="contact-us-name" class="form-label">Name</label>
+              <label for="contact-us-name" class="form-label">{{ dataSquidex?.name?.label }}</label>
               <Field
                 type="text"
                 v-model="message.Name"
                 class="form-control"
                 :class="{ 'border-danger': errors.name }"
                 id="contact-us-name"
-                placeholder="Name"
+                :placeholder="dataSquidex?.name?.placeholder"
                 aria-describedby="contact-us-name"
                 name="name"
               ></Field>
               <ErrorMessage name="name" class="error-message"></ErrorMessage>
             </div>
             <div class="mt-3">
-              <label for="contact-us-email" class="form-label">Email</label>
+              <label for="contact-us-email" class="form-label">{{
+                dataSquidex?.email?.label
+              }}</label>
               <Field
                 type="email"
                 v-model="message.Email"
                 class="form-control"
                 :class="{ 'border-danger': errors.email }"
                 id="contact-us-email"
-                placeholder="Email"
+                :placeholder="dataSquidex?.email?.placeholder"
                 aria-describedby="email"
                 name="email"
               ></Field>
               <ErrorMessage name="email" class="error-message"></ErrorMessage>
             </div>
             <div class="mt-3">
-              <label for="contact-us-message" class="form-label">Message</label>
+              <label for="contact-us-message" class="form-label">{{
+                dataSquidex?.message?.label
+              }}</label>
               <Field
                 as="textarea"
                 rows="3"
@@ -47,52 +51,38 @@
                 class="form-control"
                 :class="{ 'border-danger': errors.message }"
                 id="contact-us-message"
-                placeholder="Message"
+                :placeholder="dataSquidex?.message?.placeholder"
                 aria-describedby="message"
                 name="message"
               ></Field>
               <ErrorMessage name="message" class="error-message"></ErrorMessage>
             </div>
 
-            <button class="btn btn-secondary mt-4" type="submit">Send</button>
+            <button class="btn btn-secondary mt-4" type="submit">{{ dataSquidex?.btnText }}</button>
           </div>
+          <div class="col-12 col-lg-5 col-xl-6 paddings px-5 px-lg-auto" v-else>
+            <LoaderContactComponent></LoaderContactComponent>
+          </div>
+
           <div class="col-12 col-lg-7 col-xl-6 bg-blue">
             <img class="figure-1" src="@/assets/images/contact-us-figure-1.png" alt="" />
             <img class="figure-2" src="@/assets/images/contact-us-figure-2.png" alt="" />
             <div class="get-in-touch">
-              <h2 class="color-white fw-600 roboto-cond mb-40-px">Get in touch</h2>
+              <div v-if="dataSquidex?.getInTouch">
+                <h2 class="color-white fw-600 roboto-cond mb-40-px">
+                  {{ dataSquidex?.getInTouch }}
+                </h2>
 
-              <a class="source" rel="noopener noreferrer" href="mailto:mailto:occtet-eu@eclipse.org"
-                ><img src="@/assets/images/contact-icon-email.svg" alt="email" />
-                <h4>occtet-eu@eclipse.org</h4></a
-              >
-
-              <a
-                class="source"
-                rel="noopener noreferrer"
-                target="_blank"
-                href="https://www.youtube.com/@occtetproject"
-                ><img src="@/assets/images/contact-icon-yt.svg" alt="youtube" />
-                <h4>Youtube account</h4></a
-              >
-
-              <a
-                class="source"
-                rel="noopener noreferrer"
-                target="_blank"
-                href="https://www.linkedin.com/company/open-cybersecurity-compliance-toolkit-occtet"
-                ><img src="@/assets/images/contact-icon-linkedin.svg" alt="linkedin" />
-                <h4>Linkedin account</h4></a
-              >
-
-              <a
-                class="source"
-                rel="noopener noreferrer"
-                target="_blank"
-                href="https://bsky.app/profile/occtetproject.bsky.social"
-                ><img src="@/assets/images/contact-icon-bluesky.svg" alt="bluesky" />
-                <h4>Bluesky account</h4></a
-              >
+                <a
+                  v-for="(item, index) in dataSquidex?.socialMediaItems"
+                  class="source"
+                  rel="noopener noreferrer"
+                  :href="item.link"
+                  ><img :src="item.iconImage" alt="email" />
+                  <h4>{{ item.name }}</h4></a
+                >
+              </div>
+              <LoaderContactGetInTouchComponent v-else></LoaderContactGetInTouchComponent>
             </div>
           </div>
         </div>
@@ -101,7 +91,11 @@
   </div>
 </template>
 <script>
+import RichTextComponent from '@/components/RichTextComponent.vue'
+import { getContactQuery } from '@/graphs/contactGraph'
 import { Form, Field, ErrorMessage } from 'vee-validate'
+import LoaderContactComponent from '../loaders/LoaderContactComponent.vue'
+import LoaderContactGetInTouchComponent from '../loaders/LoaderContactGetInTouchComponent.vue'
 import * as yup from 'yup'
 export default {
   name: '',
@@ -109,6 +103,9 @@ export default {
     Form,
     Field,
     ErrorMessage,
+    RichTextComponent,
+    LoaderContactComponent,
+    LoaderContactGetInTouchComponent,
   },
   data() {
     return {
@@ -118,9 +115,31 @@ export default {
         Message: '',
         CaptchaToken: null,
       },
+      dataSquidex: null,
+      loaders: {},
     }
   },
   methods: {
+    async GetContactDataSquidex() {
+      const lang = this.$utils.getCookie()
+
+      const query = getContactQuery(lang)
+      this.loaders.isSquidexDataLoaded = false
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.queryContactUsContents[0]?.data
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          cleanData = this.$utils.transformImageFields(cleanData)
+          this.dataSquidex = cleanData
+          this.loaders.isSquidexDataLoaded = true
+        })
+        .catch((error) => {
+          this.loaders.isSquidexDataLoaded = true
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     async SendMessage() {
       this.$store.commit('SET_LOADER', true)
       await new Promise((resolve) => grecaptcha.ready(resolve))
@@ -132,7 +151,7 @@ export default {
         .post(`/api/Organisation/contactUs`, this.message)
         .then((response) => {
           this.$store.commit('SET_LOADER', false)
-          this.$utils.ToastNotify('success', 'Your message has been sent!')
+          this.$utils.ToastNotify('success', this.dataSquidex?.confirmSendMessage)
           this.$refs.formContactUs.resetForm()
         })
         .catch((error) => {
@@ -143,28 +162,34 @@ export default {
   },
   computed: {
     schema() {
+      if (!this.dataSquidex) return yup.object({})
+
       return yup.object({
         name: yup
           .string()
-          .required('This field is required')
-          .min(3, 'Minimum 3 characters')
-          .max(500, 'Maximum 500 characters'),
+          .required(this.dataSquidex?.validations?.name?.requiredField)
+          .min(3, this.dataSquidex?.validations?.name?.minValueRequired)
+          .max(500, this.dataSquidex?.validations?.name?.maxValueRequired),
         email: yup
           .string()
-          .required('This field is required')
-          .email('Invalid address')
-          .min(3, 'Minimum 3 characters')
-          .max(100, 'Maximum 100 characters'),
+          .required(this.dataSquidex?.validations?.email?.requiredField)
+          .email(this.dataSquidex?.validations?.email?.invalidEmailAddress)
+          .min(3, this.dataSquidex?.validations?.email?.minValueRequired)
+          .max(100, this.dataSquidex?.validations?.email?.maxValueRequired),
         message: yup
           .string()
-          .required('This field is required')
-          .min(3, 'Minimum 3 characters')
-          .max(1000, 'Maximum 1000 characters'),
+          .required(this.dataSquidex?.validations?.message?.requiredField)
+          .min(3, this.dataSquidex?.validations?.message?.minValueRequired)
+          .max(1000, this.dataSquidex?.validations?.email?.maxValueRequired),
       })
     },
   },
+
   mounted() {
     this.$loadRecaptchaScript()
+  },
+  created() {
+    this.GetContactDataSquidex()
   },
 }
 </script>
@@ -215,7 +240,7 @@ export default {
 }
 .get-in-touch .source {
   display: flex;
-  align-items: anchor-center;
+  align-items: center;
   gap: 8px;
   color: #ffffff;
   margin-bottom: 10px;
@@ -231,10 +256,10 @@ export default {
   color: #dddddd;
 }
 
-@media(min-width:768px){
+@media (min-width: 768px) {
   .contact-us {
-  margin-top: 120px;
-}
+    margin-top: 120px;
+  }
 }
 
 @media (min-width: 992px) {

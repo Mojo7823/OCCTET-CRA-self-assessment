@@ -1,0 +1,20 @@
+export const getCompanyRequestRejectedQuery = (lang = 'en') => `
+{
+  findCompanyRequestRejectedSingleton{
+    data{
+      title{
+        ${lang}
+      }
+      companyName{
+        ${lang}
+      }
+      companyVat{
+        ${lang}
+      }
+      message{
+        ${lang}
+      }
+    }
+  }
+}
+`

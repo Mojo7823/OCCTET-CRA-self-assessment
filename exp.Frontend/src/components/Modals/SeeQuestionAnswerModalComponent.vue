@@ -32,15 +32,11 @@
             v-if="!hideCarousel"
           >
             <div class="col-12 col-md-auto opacity-75">
-              <img
-                :src="ShowDynamicImageGif('', currentStep.icon)"
-                alt="Computer man"
-                style="width: 100px"
-              />
+              <img :src="currentStep?.iconImage" alt="Computer man" style="width: 100px" />
             </div>
             <div class="col-12 col-md">
-              <h3 class="mb-2 fw-700">{{ currentStep.label }}</h3>
-              <p>{{ currentStep.description }}</p>
+              <h3 class="mb-2 fw-700">{{ currentStep?.label }}</h3>
+              <p>{{ currentStep?.description }}</p>
             </div>
           </div>
           <div class="oxy">
@@ -59,7 +55,7 @@
 
 <script>
 import DOMPurify from 'dompurify'
-
+import { getOxyQuery } from '@/graphs/oxyGraph'
 export default {
   name: 'SeeQuestionAnswerModal',
   props: {
@@ -70,6 +66,7 @@ export default {
 
   data() {
     return {
+      dataSquidex: {},
       showStarsAi: false,
       hideCarousel: false,
       stopTyping: false,
@@ -80,70 +77,30 @@ export default {
       userScrolledUp: false,
       currentIndex: 0,
       intervalId: null,
-      steps: [
-        {
-          icon: 'brain',
-          title: 'Secure by Design',
-          label: 'Thinking',
-          description:
-            "Hi, I'm Oxi! First, I’m analyzing your query carefully to spot any product risks and make sure everything fits within EU Cyber Resilience standards.",
-        },
-        {
-          icon: 'open-book',
-          title: 'Hunting for Vulnerabilities',
-          label: 'Search',
-          description:
-            'Next, I’m diving into vulnerability databases, compliance rules, and technical docs to find the most current security info.',
-        },
-        {
-          icon: 'validation',
-          title: 'Validating Data',
-          label: 'Validate',
-          description:
-            'I’m double-checking all the data I found to make sure nothing slips through the cracks.',
-        },
-        {
-          icon: 'analyse',
-          title: 'Assessing the Impact',
-          label: 'Analyse',
-          description:
-            'Now, I’m figuring out how serious each vulnerability is and prioritizing what matters most, aligned with CRA security goals.',
-        },
-        {
-          icon: 'recommendation',
-          title: 'Generating Recommendations',
-          label: 'Recommend',
-          description:
-            'I’m putting together smart recommendations to help you tackle those risks effectively.',
-        },
-        {
-          icon: 'feedback',
-          title: 'Incorporating Feedback',
-          label: 'Refine',
-          description:
-            'If you’ve got feedback or new compliance info, I’ll adjust my answers so they stay spot on.',
-        },
-        {
-          icon: 'image',
-          title: 'Compliance Made Clear',
-          label: 'Format',
-          description:
-            'I’ll deliver your answer in a clear, actionable way that keeps your CRA compliance journey on track.',
-        },
-        {
-          icon: 'report',
-          title: 'Final Reporting',
-          label: 'Report',
-          description:
-            'Finally, I’ll prepare a detailed summary report for your records and audits.',
-        },
-      ],
+      steps: [],
     }
   },
 
   emits: ['reset'],
 
   methods: {
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+      const query = getOxyQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findOxyModalSingleton?.data
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          cleanData = this.$utils.transformImageFields(cleanData)
+          this.dataSquidex = cleanData
+          this.steps = this.dataSquidex?.items.map((item) => item.data)
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     ShowDynamicImageGif(imagePath, defaultImg) {
       if (!imagePath) {
         return new URL(`/src/assets/images/animated-icons/${defaultImg}.gif`, import.meta.url).href
@@ -256,7 +213,7 @@ export default {
       this.showStarsAi = false
     },
     StartShowOxyMessage() {
-      const text = "Hello! I'm Oxy, your CRA assistant. I'm here to help with your question:"
+      const text = this.dataSquidex?.helloMessage
       let index = 0
       this.displayedTextOxy = ''
       const typeNextChar = () => {
@@ -311,7 +268,7 @@ export default {
 
   computed: {
     currentStep() {
-      return this.steps[this.currentIndex]
+      return this.steps[this.currentIndex] || null
     },
   },
 
@@ -331,6 +288,9 @@ export default {
       deep: true,
     },
   },
+  created() {
+    this.GetHomeDataSquidex()
+  },
 }
 </script>
 
@@ -349,7 +309,6 @@ export default {
   max-width: 900px;
   height: auto;
 }
-
 
 .modal-content::before {
   content: '';

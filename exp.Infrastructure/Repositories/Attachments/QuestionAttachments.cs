@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exp.Infrastructure.Repositories.Attachments
 {
-    public class QuestionAttachments : GenericRepository<QuestionAttachment>, IQuestionAttachments
+    public class QuestionAttachments : GenericRepository<QuestionAnnex>, IQuestionAttachments
     {
         private readonly SurveyDBContext _surveyDBContext;
         public QuestionAttachments(SurveyDBContext context) : base(context)
@@ -13,12 +13,14 @@ namespace exp.Infrastructure.Repositories.Attachments
             _surveyDBContext = context;
         }
 
-        public IQueryable<QuestionAttachment> GetAttachments()
+        public IQueryable<QuestionAnnex> GetAttachments()
         {
-            return _surveyDBContext.QuestionAttachments
-                .Include(x => x.Attachment)
+            return _surveyDBContext.QuestionAnnexes
+                .Include(x => x.Annex)
+                    .ThenInclude(x => x.AnnexTranslations)
                 .Include(x => x.Question)
-                    .ThenInclude(x => x.Section);
+                    .ThenInclude(x => x.Section)
+                        .ThenInclude(x => x.SurveyVersion);
         }
     }
 }

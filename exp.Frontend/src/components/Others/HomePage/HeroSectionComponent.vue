@@ -2,15 +2,14 @@
   <div class="hero-bg-light">
     <div class="hero-bg">
       <div class="hero-section container-md">
-        <div class="row">
+        <div v-if="dataSquidex?.title" class="row">
           <div class="col-12 col-xl-6 col-xxl p-se-20-px z-index-1">
             <h1 class="hero-section-title">
-              OCCTET - Self <br class="d-none d-xxl-block" />
-              Assessment Portal
+              {{ dataSquidex?.title }}<br class="d-none d-xxl-block" />
+              {{ dataSquidex?.title2 }}
             </h1>
             <h3 class="subtitle">
-              Evaluate your Business Cyber Resilience Readinees. Free, instant, and aligned with the
-              EU Cyber Resilience Act.
+              {{ dataSquidex?.description }}
             </h3>
             <div class="row mb-buttons">
               <div class="col-12 col-sm position-relative">
@@ -18,7 +17,7 @@
                   v-model="accessCode"
                   type="text"
                   class="input-opaque w-100"
-                  placeholder="Enter your code"
+                  :placeholder="dataSquidex?.arrowBtnMessage"
                   aria-label="Your code"
                   aria-describedby="Your code"
                 />
@@ -29,7 +28,7 @@
                   @click="LogIn()"
                 ></button>
                 <h6 class="error-message mt-2 min-height-15-px">
-                  <span v-if="errorCode">Your code is not valid</span>
+                  <span v-if="errorCode">{{ dataSquidex?.messageInvalidCode }}</span>
                 </h6>
               </div>
 
@@ -38,7 +37,7 @@
                   class="color-white fw-600 text-center my-auto mb-2 mb-md-0"
                   :class="{ 'mb-3': errorCode }"
                 >
-                  OR
+                  {{ dataSquidex?.orText }}
                 </h4>
               </div>
               <div class="col-12 col-sm-auto">
@@ -47,7 +46,7 @@
                   class="btn btn-light w-100 w-md-auto"
                   @click="$emit('scroll', 'register')"
                 >
-                  Register
+                  {{ dataSquidex?.actionBtnMessage }}
                 </button>
               </div>
             </div>
@@ -61,6 +60,7 @@
             </div>
           </div>
         </div>
+        <LoaderHeaderComponent v-else></LoaderHeaderComponent>
       </div>
       <img class="hero-bg-curve" src="@/assets/images/hero-bg-curve.webp" alt="" />
     </div>
@@ -68,8 +68,18 @@
 </template>
 <script>
 import tokenService from '@/services/token.service'
+import LoaderHeaderComponent from '@/components/Loaders/LoaderHeaderComponent.vue'
 export default {
   name: '',
+  props: {
+    dataSquidex: {
+      type: Object,
+      default: {},
+    },
+  },
+  components: {
+    LoaderHeaderComponent,
+  },
   emits: ['scroll'],
   data() {
     return {
@@ -114,6 +124,10 @@ export default {
           //set new access and refresh token
           tokenService.setJwtToken(response.data.AccessToken)
           tokenService.setRefreshToken(response.data.RefreshToken)
+
+          if (surveyId) {
+            localStorage.removeItem('surveyId')
+          }
 
           this.$router.push({
             name: 'surveys',

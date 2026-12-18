@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace exp.Infrastructure.Repositories.Sections
 {
-    public class SectionSurveyRepository : GenericRepository<SurveySection>, ISectionSurveyRepository
+    public class SectionSurveyRepository : GenericRepository<Section>, ISectionSurveyRepository
     {
         private readonly SurveyDBContext _surveyDBContext;
         public SectionSurveyRepository(SurveyDBContext context) : base(context) 
@@ -13,15 +13,25 @@ namespace exp.Infrastructure.Repositories.Sections
             _surveyDBContext = context; 
         }
 
-        public IQueryable<SurveySection> GetAll()
+        public IQueryable<Section> GetAll()
         {
-            return _surveyDBContext.SurveySections
+            return _surveyDBContext.Sections
+                .Include(x => x.SectionTranslations)
                 .Include(x => x.InverseParentSection)   
                     .ThenInclude(x => x.Questions)
-                        .ThenInclude(x => x.ParrentAnswer)
+                        .ThenInclude(x => x.AnswearOptionFollowupQuestions)
                 .Include(x => x.Questions)
-                    .ThenInclude(x => x.ParrentAnswer)
-                .Include(x => x.Survey);
+                    .ThenInclude(x => x.AnswearOptions)
+                .Include(x => x.Questions)
+                    .ThenInclude(x => x.AnswearOptionFollowupQuestions)
+                .Include(x => x.SurveyVersion)
+                    .ThenInclude(x => x.Survey);
+        }
+        public IQueryable<Section> GetDetails()
+        {
+            return _surveyDBContext.Sections
+                .Include(x => x.SectionTranslations)
+                .Include(x => x.SurveyVersion);
         }
     }
 }

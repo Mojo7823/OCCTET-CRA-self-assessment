@@ -1,13 +1,18 @@
 <template>
   <div class="inner-box mb-3">
+    <!-- {{ other }} -->
     <div class="flex-between-center">
-      <h4 class="color-N-900 fw-600 mb-3">
+      <h4 class="color-N-900 fw-600 mb-3 me-4">
         <span v-if="index != ''">{{ index }}. </span> {{ modelValue.Title }}
       </h4>
-      <div v-if="$route.name!='first-survey'" @click="$emit('AIgenerate')" class="ai-icon"></div>
+      <div
+        v-if="!this.organisationSurveyIdProp && !itsFirstSurvey"
+        @click="$emit('AIgenerate')"
+        class="ai-icon"
+      ></div>
     </div>
 
-    <div class="d-flex gap-3 mb-4" v-if="modelValue.Attachments.length > 0">
+    <div class="d-flex gap-3 mb-4 wrap" v-if="modelValue.Attachments.length > 0">
       <button
         type="button"
         v-for="(atch, index) in modelValue.Attachments"
@@ -34,7 +39,8 @@
             v-else
             src="@/assets/images/check-blue.svg"
             alt=""
-          />{{ item.Answer }}
+          />
+          {{ item.Answer }} {{ item.Comment ? ` - ${item.Comment}` : '' }}
         </div>
 
         <div v-else class="inactive-control gap-3 mt-2">
@@ -68,7 +74,7 @@
           />
 
           <span class="form-check-label ps-2">
-            {{ item.Answer }}
+            {{ item.Answer }} {{ item.Comment ? ` - ${item.Comment}` : '' }}
           </span>
         </label>
 
@@ -89,7 +95,7 @@
               @change="SendAnswer(item)"
               type="text"
               class="complete-others"
-              placeholder="Other (please specify)..."
+              :placeholder="other?.otherPlaceholder"
               @click="SendAnswer(item)"
               @input="UpdateAnswerWhenMention()"
               :id="`${modelValue.Id}${indexAns}-mention`"
@@ -118,6 +124,7 @@ export default {
   },
   emits: ['updateSurvey', 'getProgress', 'update:modelValue', 'openAnnex', 'AIgenerate'],
   props: {
+    organisationSurveyIdProp: null,
     disabledField: {
       type: Boolean,
       default() {
@@ -132,6 +139,7 @@ export default {
       type: Number,
       default: 0,
     },
+    other: Object,
     modelValue: {
       type: Object,
       default: {
@@ -150,13 +158,19 @@ export default {
       copyAnswer: null,
     }
   },
-
-  methods: {
-    SelectValueOnFocus(value) {
+  computed: {
+    itsFirstSurvey() {
+      const name = this.$route.name
+      return name === 'first-survey' ? true : false
     },
+  },
+  methods: {
+    SelectValueOnFocus(value) {},
     LongQuestion(answers) {
       if (answers) {
-        const hasLongAnswer = answers.some((a) => a.Answer.length > 30)
+        const hasLongAnswer = answers.some(
+          (a) => a.Answer.length > 30 || (a.Comment !== null && a.Comment.length > 30),
+        )
         return hasLongAnswer
       }
     },
@@ -166,16 +180,18 @@ export default {
     SendAnswer(selectedItem) {
       const previousAnswer = this.modelValue.Answers.find((item) => item.Check == true)
       const previousAnswers = this.modelValue.Answers
-    
       const obj = {
         QuestionId: this.modelValue.Id,
-        OrganizationSurveyId: this.$route.params.surveyId,
-        Answer: selectedItem.Answer,
-        Mentions: selectedItem.Mentions ?? null,
+        OrganizationSurveyId: this.organisationSurveyIdProp
+          ? this.organisationSurveyIdProp
+          : this.$route.params.surveyId,
+        Answer: selectedItem.Id.toString(), /////added after
+        Mentions: selectedItem.Answer === 'Other' ? selectedItem.Mentions : null,
       }
-      const url = this.$route.name=='first-survey'
-        ? `/api/Survey/addPublicAnswersQuestion`
-        : `/api/Survey/addAnswersQuestion`
+      const url =
+        this.$route.name == 'first-survey'
+          ? `/api/Survey/addPublicAnswersQuestion`
+          : `/api/Survey/addAnswersQuestion`
       this.$axios
         .post(url, obj)
         .then((response) => {
@@ -185,6 +201,7 @@ export default {
               item.Mentions = null
             }
           })
+          this.$emit('update:modelValue', { ...this.modelValue }) /////added after
           this.$emit('updateSurvey')
           this.$emit('getProgress')
         })
@@ -197,7 +214,6 @@ export default {
               item.Mentions = null
             }
           })
-         
         })
     },
   },

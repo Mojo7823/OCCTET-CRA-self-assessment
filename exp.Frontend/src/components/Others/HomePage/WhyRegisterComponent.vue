@@ -4,45 +4,41 @@
       <div class="col-12 col-md-6">
         <div class="lottie-container" ref="lottieContainer" id="lottie-container"></div>
       </div>
-      <div class="col-12 col-md-6 text-wrapper">
-        <h1 class="title text-center text-md-start">Why register</h1>
-        <div class="list-item">
+      <div class="col-12 col-md-6 text-wrapper" v-if="dataSquidex?.text?.textContent">
+        <RichTextComponent :text="dataSquidex?.text?.textContent"></RichTextComponent>
+
+        <div class="list-item" v-for="(item, index) in dataSquidex?.items">
           <img src="@/assets/images/check-icon.svg" alt="" />
-          <h4>
-            Access the survey for Cyber Resilience Act (CRA) compliance.
-          </h4>
+          <h4>{{ item.item }}</h4>
         </div>
-        <div class="list-item">
-          <img src="@/assets/images/check-icon.svg" alt="" />
-          <h4>
-           View your company's maturity score.
-          </h4>
-        </div>
-        <div class="list-item">
-          <img src="@/assets/images/check-icon.svg" alt="" />
-          <h4>
-            Compare your results with other companies in the industry
-          </h4>
-        </div>
-        <div class="list-item">
-          <img src="@/assets/images/check-icon.svg" alt="" />
-          <h4>
-        Receive tailored recommendations for improving your cybersecurity posture.
-          </h4>
-        </div>
+      </div>
+      <div v-else class="col-12 col-md-6 text-wrapper">
+        <LoaderTextComponent ></LoaderTextComponent>
       </div>
     </div>
   </div>
 </template>
 <script>
+import RichTextComponent from '@/components/RichTextComponent.vue'
 import lottie from 'lottie-web'
+import LoaderTextComponent from '@/components/Loaders/LoaderTextComponent.vue'
 const animationPath = new URL('@/assets/images/lottie-animation.json', import.meta.url).href
 export default {
   name: '',
+  props: {
+    dataSquidex: {
+      type: Object,
+      default: {},
+    },
+  },
+  components: {
+    RichTextComponent,
+    LoaderTextComponent,
+  },
   data() {
     return {}
   },
-   mounted() {
+  mounted() {
     lottie.loadAnimation({
       container: this.$refs.lottieContainer,
       renderer: 'svg',
@@ -82,19 +78,18 @@ export default {
   margin-bottom: 0px;
 }
 
-.lottie-container{
+.lottie-container {
   height: 500px;
 }
 
-@media(min-width:768px){
+@media (min-width: 768px) {
   .why-register-section {
-  margin-bottom: 90px;
-}
+    margin-bottom: 90px;
+  }
 
-.text-wrapper {
-
-  padding: 0px 60px;
-}
+  .text-wrapper {
+    padding: 0px 60px;
+  }
 }
 
 @media (min-width: 1200px) {
@@ -103,8 +98,7 @@ export default {
     margin-bottom: 40px;
   }
   .why-register-section {
-  margin-bottom: 110px;
-}
-  
+    margin-bottom: 110px;
+  }
 }
 </style>

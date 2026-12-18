@@ -1,7 +1,7 @@
 <template>
   <div class="d-flex gap-2 gap-md-4">
-    <div class="item" :class="{ active: activeStep == item }" v-for="(item, index) in steps">
-      {{ item }}
+    <div v-if="total" class="item" :class="{ active: activeStep == item }" v-for="(item, index) in total">
+      {{`${stepName}  ${item }`}}
     </div>
   </div>
 </template>
@@ -10,10 +10,12 @@ export default {
   name: '',
   props: {
     activeStep: null,
+    total:null,
+    stepName:null,
   },
   data() {
     return {
-      steps: ['step 1', 'step 2', 'step 3'],
+      steps: [],
     }
   },
 }

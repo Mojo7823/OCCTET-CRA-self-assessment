@@ -7,9 +7,9 @@ public partial class Country
 {
     public int Id { get; set; }
 
-    public string Name { get; set; } = null!;
-
     public bool? IsEuropean { get; set; }
+
+    public virtual ICollection<CountryTranslation> CountryTranslations { get; set; } = new List<CountryTranslation>();
 
     public virtual ICollection<DeliveryCountry> DeliveryCountries { get; set; } = new List<DeliveryCountry>();
 

@@ -3,13 +3,12 @@
   <div>
     <div class="hero-bg">
       <div class="pt-104-px container-md">
+        <!-- {{ dataSquidex }} -->
         <div class="row">
           <div class="col-12 col-xl-6 z-index-1">
-            <h1 class="title">Privacy Policy</h1>
+            <h1 class="title">{{ dataSquidex?.title }}</h1>
             <h3 class="subtitle">
-              The Open CyberSecurity Compliance Toolkit (OCCTET) project values your privacy and is
-              committed to protecting your personal data in accordance with the General Data
-              Protection Regulation (GDPR) and applicable EU privacy laws.
+              {{ dataSquidex?.subtitle }}
             </h3>
           </div>
         </div>
@@ -17,96 +16,56 @@
       <img class="hero-bg-curve" src="@/assets/images/hero-bg-curve.webp" alt="" />
     </div>
     <div class="container-md margin">
-      <div class="white-box mt-3">
-        
-        <h3 class="fw-600 mb-3">1. Who we are</h3>
-        <p>
-          OCCTET is an EU-funded initiative under the Digital Europe Programme, aimed at helping
-          Small and Medium Enterprises (SMEs) comply with the EU Cyber Resilience Act (CRA). <br />
-          <strong>Project Coordinator</strong>: Eclipse Foundation AISBL <br />
-          <strong>Contact</strong>: occtet-eu@eclipse.org
-        </p>
-        <h3 class="fw-600 my-3">2. What data we collect:</h3>
-        When you interact with our platform, we may collect:
-        <ul>
-          <li>Company details (name, VAT number, website, sector, country)</li>
-          <li>Contact person details (name, role, email)</li>
-          <li>
-            Assessment data (survey responses, compliance scores, improvement recommendations)
-          </li>
-          <li>Technical data (IP address, browser type, and cookies for site functionality)</li>
-        </ul>
-        <h3 class="fw-600 my-3">3. Why we collect your data</h3>
-        We process your personal data to:
-        <ul>
-          <li>Provide access to CRA self-assessment tools and surveys</li>
-          <li>Generate compliance reports and recommendations for your organization</li>
-          <li>Securely store and manage your access code for future assessments</li>
-          <li>Improve our platform and ensure accurate benchmarking across SMEs</li>
-          <li>Comply with legal obligations under EU regulations</li>
-        </ul>
-        <h3 class="fw-600 my-3">4. Legal basis for processing</h3>
-        We process your data based on:
-        <ul>
-          <li>
-            Your consent <a href="https://gdpr-info.eu/art-6-gdpr/">(Article 6(1)(a) GDPR)</a> when
-            you register and agree to this policy
-          </li>
-          <li>
-            Performance of a task in the public interest
-            <a href="https://gdpr-info.eu/art-6-gdpr/">(Article 6(1)(e) GDPR)</a> in promoting
-            cybersecurity compliance
-          </li>
-        </ul>
-        <h3 class="fw-600 my-3">5. How we store and protect your data</h3>
-        Your data is stored on secure EU-based servers with appropriate technical and organizational
-        safeguards, including encryption and restricted access. <br />
-        We retain your personal data only for as long as necessary to fulfil the purposes outlined
-        in this policy or as required by law.
-        <h3 class="fw-600 my-3">6. Data sharing</h3>
-        We do not sell or share your personal data with third parties for marketing purposes. <br> Your
-        data may be shared only with OCCTET project partners involved in delivering the platform’s
-        functionality, under strict GDPR-compliant agreements.
-        <h3 class="fw-600 my-3">7. Your rights under GDPR</h3>
-        You have the right to:
-        <ul>
-          <li>
-            Access your personal data
-          </li>
-          <li>
-            Correct inaccurate or incomplete data
-          </li>
-          <li>Request deletion of your data</li>
-          <li>Restrict or object to data processing</li>
-          <li>Withdraw your consent at any time</li>
-          <li>File a complaint with your national data protection authority</li>
-          To exercise these rights, contact us at: occtet-eu@eclipse.org
-        </ul>
-        <h3 class="fw-600 my-3">8. Cookies</h3>
-        Our site uses cookies to ensure proper functionality, improve user experience, and collect anonymized analytics. You can control cookie settings through your browser preferences.
-        <h3 class="fw-600 my-3">Contact us</h3>
-        If you have questions about this Privacy Policy or how we process your data, please email us at occtet-eu@eclipse.org.
+      <div class="white-box li-fs-15 mt-3">
+        <RichTextComponent :text="dataSquidex?.text?.textContent"></RichTextComponent>
       </div>
     </div>
   </div>
 </template>
 <script>
 import MenuSecondaryPage from '@/components/Others/MenuSecondaryPageComponent.vue'
-import NotFoundComponent from '@/components/Others/NotFoundComponent.vue'
+import { getPrivacyPolicyQuery } from '@/graphs/privacyPolicyPagePageGraph'
+import RichTextComponent from '@/components/RichTextComponent.vue'
 export default {
   name: '',
   components: {
     MenuSecondaryPage,
-    NotFoundComponent,
+    RichTextComponent,
   },
+
   data() {
     return {
+      dataSquidex: null,
       filter: {
         Content: '',
       },
 
       loaders: {},
     }
+  },
+  methods: {
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+
+      const query = getPrivacyPolicyQuery(lang)
+      this.loaders.isSquidexDataLoaded=false
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findPrivacyPolicyPageSingleton?.data.page
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          this.dataSquidex = cleanData
+          this.loaders.isSquidexDataLoaded=true
+        })
+        .catch((error) => {
+          this.loaders.isSquidexDataLoaded=true
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
+  },
+  created() {
+    this.GetHomeDataSquidex()
   },
 }
 </script>

@@ -9,6 +9,8 @@ const axiosConfig = axios.create({
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
+    'Cache-Control': 'no-cache',
+    Pragma: 'no-cache',
   },
 })
 
@@ -30,6 +32,8 @@ axiosConfig.interceptors.request.use(
     if (token) {
       config.headers['Authorization'] = `Bearer ${token}`
     }
+    config.headers['Cache-Control'] = config.headers['Cache-Control'] ?? 'no-cache'
+    config.headers['Pragma'] = config.headers['Pragma'] ?? 'no-cache'
     return config
   },
   (error) => Promise.reject(error),
@@ -41,8 +45,8 @@ axiosConfig.interceptors.response.use(
   },
   async (error) => {
     const originalConfig = error.config
-    const excludedUrls = [`/api/Auth/login`, `/api/Auth/validateOTPFor2Factor`];
-    if (originalConfig &&  !excludedUrls.includes(originalConfig.url) && error.response) {
+    const excludedUrls = [`/api/Auth/login`, `/api/Auth/validateOTPFor2Factor`]
+    if (originalConfig && !excludedUrls.includes(originalConfig.url) && error.response) {
       if (error.response.status == 401) {
         if (!isRefreshing) {
           isRefreshing = true
@@ -51,7 +55,7 @@ axiosConfig.interceptors.response.use(
             RefreshToken: tokenService.getRefreshToken(),
           }
           return await axios
-            .post(baseUrl + `/api/Auth/refresh-token`, tokens)
+            .post(baseUrl + `api/Auth/refresh-token`, tokens)
             .then((response) => {
               //--clear local storage
               tokenService.setJwtToken(response.data.AccessToken)
@@ -60,12 +64,10 @@ axiosConfig.interceptors.response.use(
               onRefreshed(response.data.AccessToken)
               return axiosConfig(originalConfig)
               // //we continue the original request with the new token
-             
             })
             .catch((error) => {
               //remove old tokens
               if (axios.isCancel(error)) {
-                
                 isRefreshing = false
                 return Promise.reject(error)
               }
@@ -76,9 +78,8 @@ axiosConfig.interceptors.response.use(
                 name: 'home',
               })
 
-             
               isRefreshing = false
-              return Promise.reject(_error)
+              return Promise.reject(error)
             })
         }
         return new Promise((resolve) => {

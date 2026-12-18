@@ -3,12 +3,13 @@
     <ul class="bread-crumbs mb-3 p-se-20-px">
       <li class="d-flex align-items-start">
         {{
-          $route.name == '!first-survey' || this.$store.state.user.UserRoles.includes('Guest')
-            ? 'Home'
-            : 'Dashboard'
+          $route.name == 'first-survey' || this.$store.state.user.UserRoles?.includes('Guest')
+            ? $store.state?.breadCrumb?.onHome
+            : $store.state?.breadCrumb?.onDashboard
         }}
         / &nbsp
       </li>
+
       <li v-for="(item, index) in breadCrumbs" :key="index" class="d-flex align-items-start">
         <div v-if="index > 0"><h6>&nbsp / &nbsp</h6></div>
         <router-link
@@ -19,6 +20,9 @@
         </router-link>
       </li>
     </ul>
+  </div>
+  <div>
+    <!-- {{ breadCrumbs }} -->
   </div>
 </template>
 <script>

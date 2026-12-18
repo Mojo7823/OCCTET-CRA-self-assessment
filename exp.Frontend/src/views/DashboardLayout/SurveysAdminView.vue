@@ -40,7 +40,7 @@
         <div class="col-12 col-sm-6 col-md-4 mb-3 mb-sm-4">
           <div>
             <h6 class="details-title">Company size</h6>
-            <h6 class="details-data">{{ organisation.CompanySize }}</h6>
+            <h6 class="details-data">{{ companySize?.textSize }}</h6>
           </div>
         </div>
         <div class="col-12 col-md-4 mb-3 mb-sm-4">
@@ -119,9 +119,12 @@
                   </h6>
                   <span class="label-survey">{{ survey.UpdateAt }}</span>
                 </div>
+                
               </div>
+              <hr />
+               
               <div>
-                <hr />
+               
                 <div class="row">
                   <div class="col-12 col-sm-6 mb-3 mb-sm-0 d-flex flex-column justify-content-end">
                     <div v-if="survey.NumberOfFinishedSurveys > 0">
@@ -181,6 +184,7 @@ import LoaderSurveysComponent from '@/components/Others/loaders/LoaderSurveysCom
 import LoaderOrganisationComponent from '@/components/Others/loaders/LoaderOrganisationComponent.vue'
 import NotFoundComponent from '@/components/Others/NotFoundComponent.vue'
 import EditCompanyAdminModalComponent from '@/components/Modals/EditCompanyAdminModalComponent.vue'
+import { getOrganisationSizesQuery } from '@/graphs/companySizesGraph'
 
 export default {
   name: 'Surveys',
@@ -194,7 +198,7 @@ export default {
   data() {
     return {
       filter: {
-        PageSize: 3,
+        PageSize: 4,
         PageNumber: 1,
         OrderBy: '',
       },
@@ -207,9 +211,31 @@ export default {
         Count: null,
         Items: [],
       },
+      companySizes:null
+    }
+  },
+  computed:{
+    companySize(){
+      return this.companySizes?.find((item) => item.size === this.organisation.CompanySize)
     }
   },
   methods: {
+    async GetOrganisationSizesSquidex() {
+      const lang = this.$utils.getCookie()
+      const query = getOrganisationSizesQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findOrganisationSizesSingleton
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          cleanData = this.$utils.transformImageFields(cleanData)
+          this.companySizes = cleanData?.data?.sizes
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     OpenModalEditCompany() {
       this.$store.commit('SET_LOADER', true)
       this.$axios
@@ -277,6 +303,7 @@ export default {
     },
   },
   created() {
+    this.GetOrganisationSizesSquidex()
     this.GetSurveys()
     this.GetOrganisation()
   },
@@ -304,9 +331,7 @@ export default {
 }
 .survey .card-body {
   padding: 24px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  
 }
 
 .card-title {

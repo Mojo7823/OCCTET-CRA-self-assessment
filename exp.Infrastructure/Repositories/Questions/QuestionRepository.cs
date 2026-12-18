@@ -15,23 +15,17 @@ namespace exp.Infrastructure.Repositories.Questions
         public IQueryable<Question> GetDetails()
         {
             return _context.Questions
-                            .Include(x => x.QuestionType)
+                            .Include(x => x.AnswearType)
                             .Include(x => x.Section)
-                            .Include(x => x.AnswersPrompts)
-                                .ThenInclude(x => x.Questions)
-                                    .ThenInclude(x => x.AnswersPrompts)
-                             .Include(x => x.AnswersPrompts)
-                                    .ThenInclude(x => x.Questions)
-                                        .ThenInclude(x => x.QuestionType)
-                             .Include(x => x.AnswersPrompts)
-                                .ThenInclude(x => x.Questions)
-                                    .ThenInclude(x => x.Section);
+                            .Include(x => x.QuestionTranslations)
+                            .Include(x => x.AnswearOptions)
+                                .ThenInclude(x => x.AnswearOptionFollowupQuestions)
+                            .Include(x => x.AnswearOptionFollowupQuestions);
         }
         public IQueryable<Question> GetAll()
         {
             return _context.Questions
-                            .Include(x => x.Section)
-                            .Include(x => x.AnswersPrompts);
+                            .Include(x => x.AnswearOptionFollowupQuestions);
         }
     }
 }

@@ -7,122 +7,57 @@
     <div class="pt-104-px container-md">
       <div class="row">
         <div class="col-12 col-xl-6 z-index-1">
-          <h1 class="title">Your Guide to CRA Compliance</h1>
+          <h1 class="title">{{ dataSquidex?.title }}</h1>
         </div>
       </div>
-      <div class="white-box my-3">
-        <h3 class="fw-600 mb-3">Your Guide to CRA Compliance</h3>
-        <p>
-          The <b>EU Cyber Resilience Act (CRA)</b> is a new regulation that will affect nearly every
-          company placing digital products or software on the EU market.
-        </p>
-
-        <p>
-          This guide is here to help you — whether you’re a small startup, growing SME, or
-          established provider — understand what CRA means in practice and how you can stay
-          compliant without being overwhelmed.
-        </p>
-
-        <h3 class="fw-600 my-3">Introduction to the Cyber Resilience Act:</h3>
-        <p>
-          The Cyber Resilience Act (CRA) is an EU regulation aimed at strengthening the
-          cybersecurity of digital products and software. Its goal is to ensure that hardware,
-          software, and connected devices placed on the EU market meet essential cybersecurity
-          requirements throughout their lifecycle.
-        </p>
-        <p>
-          The CRA establishes clear obligations for manufacturers, importers, and distributors to
-          integrate cybersecurity practices into the design, development, and maintenance of
-          products. By doing so, it reduces risks for consumers and businesses while improving trust
-          in digital technologies.
-        </p>
-        <p>
-          In short:
-          <b>if you sell or use digital products in the EU, CRA probably applies to you.</b>
-        </p>
-        <h3 class="fw-600 my-3">Key Steps to Stay Compliant</h3>
-        <ul>
-          <li>
-            <strong>Identify your role under CRA</strong>
-            <p>
-              Determine whether you are a manufacturer, importer, or distributor — as obligations
-              differ.
-            </p>
-          </li>
-          <li>
-            <strong>Integrate security by design and by default</strong>
-            <p>
-              Ensure cybersecurity is built into product development from the start, covering both
-              hardware and software.
-            </p>
-          </li>
-          <li>
-            <strong>Maintain vulnerability management processes</strong>
-            <p>
-              Establish procedures for identifying, disclosing, and remediating vulnerabilities,
-              including mandatory reporting of incidents to ENISA.
-            </p>
-          </li>
-          <li>
-            <strong>Provide security updates and support</strong>
-            <p>
-              Guarantee that products receive timely updates and patches throughout their expected
-              lifecycle.
-            </p>
-          </li>
-          <li>
-            <strong>Ensure transparency and documentation</strong>
-            <p>
-              Maintain technical documentation, conformity assessments, and clear instructions for
-              users regarding security features and safe usage.
-            </p>
-          </li>
-          <li>
-            <strong>Prepare for compliance assessments</strong> Depending on your product category,
-            you may need third-party conformity assessments or internal checks to demonstrate
-            compliance before placing products on the EU market.
-          </li>
-        </ul>
-        <h3 class="fw-600 my-3">Why It Matters</h3>
-
-        <p>
-          Non-compliance with the CRA can lead to products being withdrawn from the EU market and
-          significant penalties. More importantly, aligning with CRA ensures safer products,
-          stronger customer trust, and long-term competitiveness in the digital economy. Whether you
-          are a startup, SME, or established tech provider, this guide gives you clear direction and
-          actionable steps to align with the Cyber Resilience Act.
-        </p>
-        <ul class="my-3">
-          <li><b>Avoid fines and product bans.</b></li>
-          <li>Build trust with your customers.</li>
-          <li>Stay competitive in the EU market.</li>
-        </ul>
-
-        <p>
-         Think of CRA as an opportunity: it doesn’t just protect your business from penalties, it helps you offer safer, more trusted products that customers actually want.
-        </p>
-        <p><b>Tip for SMEs: </b>Start small. Map your role, document your processes, and put a basic vulnerability management system in place. You can then build up to full compliance step by step.</p>
+      <div class="white-box my-3 li-fs-15">
+        <RichTextComponent class="pb-4" :text="dataSquidex?.text?.textContent"></RichTextComponent>
       </div>
     </div>
   </div>
 </template>
 <script>
 import MenuSecondaryPage from '@/components/Others/MenuSecondaryPageComponent.vue'
-import NotFoundComponent from '@/components/Others/NotFoundComponent.vue'
+import { getCraComplianceQuery } from '@/graphs/craCompliancePageGraph'
+import RichTextComponent from '@/components/RichTextComponent.vue'
 export default {
   name: '',
   components: {
     MenuSecondaryPage,
-    NotFoundComponent,
+    RichTextComponent,
   },
   data() {
     return {
       filter: {
         Content: '',
       },
+      dataSquidex: null,
 
       loaders: {},
     }
+  },
+  methods: {
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+      const query = getCraComplianceQuery(lang)
+      this.loaders.isSquidexDataLoaded=false
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findCraCompliancePageSingleton?.data
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          this.dataSquidex = cleanData
+          this.loaders.isSquidexDataLoaded=true
+        })
+        .catch((error) => {
+          this.loaders.isSquidexDataLoaded=true
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
+  },
+  created() {
+    this.GetHomeDataSquidex()
   },
 }
 </script>

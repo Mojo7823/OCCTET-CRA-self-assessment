@@ -1,7 +1,7 @@
 <template>
-  <h6 v-if="!answer && submitted" class="error-message mb-3">This field is required</h6>
+  <h6 v-if="!answer && submitted" class="error-message mb-3">{{ text?.fieldRequired }}</h6>
   <h6 v-if="answer?.Answer == 'Other' && !answer.Mentions && submitted" class="error-message mb-3">
-    Please specify what the other option is
+    {{ text?.other }}
   </h6>
 </template>
 <script>
@@ -18,6 +18,7 @@ export default {
         return null
       },
     },
+    text: Object,
   },
   data() {
     return {}
@@ -25,5 +26,3 @@ export default {
 }
 </script>
 <style scoped></style>
-
-

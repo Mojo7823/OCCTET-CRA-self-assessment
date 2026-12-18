@@ -1,4 +1,7 @@
 <template>
+  <div class="container">
+    <NoContentSurveys v-if="!survey.Type && loaders.isSurveyLoaded"></NoContentSurveys>
+  </div>
   <div class="container-fluid">
     <div class="buttons-mobile">
       <button
@@ -60,7 +63,9 @@
     >
       <div class="offcanvas-header">
         <h5 class="flex gap-2" id="offcanvasRightLabel">
-          <img src="@/assets/images/survey-annexes.svg" alt="annexes" />Annexes
+          <img src="@/assets/images/survey-annexes.svg" alt="annexes" />{{
+            dataSquidex?.annexesBtn
+          }}
         </h5>
         <button
           type="button"
@@ -76,10 +81,9 @@
     <div class="w-100 d-flex">
       <div class="left-menu d-none d-lg-block">
         <div class="sticky-menu">
-         
-          <span class="survey-status">
+          <span class="survey-status" v-if="survey.Type">
             <StatusSurveyComponent width="24" :status="survey.Status"></StatusSurveyComponent
-            >{{ survey.Status }}</span
+            >{{ StatusSurvey(survey.Status) }}</span
           >
           <div
             v-for="(chapter, index) in chapters"
@@ -102,11 +106,9 @@
       </div>
       <div class="container-lg p-0 p-sm-3">
         <div class="d-lg-none sticky-menu-mobile">
-          
-
           <span class="survey-status mb-0"
             ><StatusSurveyComponent width="24" :status="survey.Status"></StatusSurveyComponent>
-            {{ survey.Status }}</span
+            {{ StatusSurvey(survey.Status) }}</span
           >
           <div class="d-flex justify-content-end gap-2">
             <button
@@ -115,7 +117,7 @@
               type="button"
               class="btn btn-secondary btn-sm"
             >
-              Save</button
+              {{ dataSquidex?.saveBtn }}</button
             ><button
               v-if="!survey.Submited"
               type="button"
@@ -123,7 +125,7 @@
               @click="SubmitSurvey()"
               ref="submitButtonDesktop1"
             >
-              Submit
+              {{ dataSquidex?.submitBtn }}
             </button>
           </div>
         </div>
@@ -137,14 +139,14 @@
                 <h2 class="color-N-900 fw-600 roboto-cond">
                   {{ survey.Title }}
                 </h2>
-                <div class="flex gap-3">
+                <div class="flex gap-3" v-if="survey.Type">
                   <button
                     @click="FalseSaveSurvey()"
                     v-if="!survey.Submited"
                     type="button"
                     class="btn btn-secondary btn-md d-none d-lg-block"
                   >
-                    Save
+                    {{ dataSquidex?.saveBtn }}
                   </button>
 
                   <button
@@ -154,7 +156,7 @@
                     @click="SubmitSurvey()"
                     ref="submitButtonDesktop"
                   >
-                    Submit
+                    {{ dataSquidex?.submitBtn }}
                   </button>
                 </div>
               </div>
@@ -168,6 +170,7 @@
               :result="survey.Result"
               :report="this.report"
               @resultOxySuggestions="SendResultQuestionToOxy"
+              :maturityLevelText="dataSquidex.maturityLevelText"
             ></ResultMessageComponent>
           </div>
         </div>
@@ -176,9 +179,8 @@
           v-if="!loaders.isSurveyLoaded && survey.Id == null"
         ></LoaderSurveyComponent>
         <div class="container-lg p-se-20-px">
-          <h6 class="mt-5 mb-4 mb-lg-0 fs-13px" v-if="!survey.Submited">
-            * Please note that all questions in this form are required. We ask you to answer each
-            one carefully in order to help us gather complete and accurate information.
+          <h6 class="mt-5 mb-4 mb-lg-0 fs-13px" v-if="!survey.Submited && survey.Type">
+            {{ dataSquidex?.allQuestionsRequiredMessage }}
           </h6>
         </div>
         <div
@@ -209,16 +211,18 @@
                     @getProgress="GetSectionsProgress"
                     :index="indexSectionQuestion + 1"
                     :disabledField="survey.Submited"
+                    :placeholder="dataSquidex?.textComponentPlaceholder"
                   />
 
                   <div :id="`validation-id-${question.Id}`">
                     <ValidationComponent
                       :answer="question.Answer"
                       :submitted="isFormSubmitted"
+                      :text="dataSquidex?.validation"
                     ></ValidationComponent>
                   </div>
                 </div>
-                <div v-if="question.Type === 'Check'">
+                <div v-if="question.Type === 'Single choice'">
                   <Check
                     @AIgenerate="SendQuestionToOxy(question)"
                     :modelValue="question"
@@ -226,6 +230,7 @@
                     @updateSurvey="UpdateSurveyAfterAnswer()"
                     @getProgress="GetSectionsProgress"
                     @openAnnex="OpenAnnex"
+                    :other="dataSquidex?.check"
                     :index="indexSectionQuestion + 1"
                     :disabledField="survey.Submited"
                   />
@@ -233,26 +238,11 @@
                     <ValidationComponent
                       :answer="question.Answer"
                       :submitted="isFormSubmitted"
+                      :text="dataSquidex?.validation"
                     ></ValidationComponent>
                   </div>
                 </div>
-                <div v-if="question.Type === 'Score'">
-                  <Score
-                    @AIgenerate="SendQuestionToOxy(question)"
-                    :modelValue="question"
-                    @update:modelValue="question = $event"
-                    @updateSurvey="UpdateSurveyAfterAnswer()"
-                    @getProgress="GetSectionsProgress"
-                    :index="indexSectionQuestion + 1"
-                    :disabledField="survey.Submited"
-                  ></Score>
-                  <div :id="`validation-id-${question.Id}`">
-                    <ValidationComponent
-                      :answer="question.Answer"
-                      :submitted="isFormSubmitted"
-                    ></ValidationComponent>
-                  </div>
-                </div>
+
                 <template v-if="question.SubSections && question.SubSections.length">
                   <div class="ms-lg-5">
                     <template v-for="(subsection, indexSub) in question.SubSections">
@@ -284,15 +274,17 @@
                                 @getProgress="GetSectionsProgress"
                                 :index="indexSub + 1"
                                 :disabledField="survey.Submited"
+                                :placeholder="dataSquidex?.textComponentPlaceholder"
                               />
                               <div :id="`validation-id-${subQuestion.Id}`">
                                 <ValidationComponent
                                   :answer="subQuestion.Answer"
                                   :submitted="isFormSubmitted"
+                                  :text="dataSquidex?.validation"
                                 ></ValidationComponent>
                               </div>
                             </div>
-                            <div v-if="subQuestion.Type === 'Check'">
+                            <div v-if="subQuestion.Type === 'Single choice'">
                               <Check
                                 @AIgenerate="SendQuestionToOxy(subQuestion)"
                                 :modelValue="subQuestion"
@@ -307,23 +299,7 @@
                                 <ValidationComponent
                                   :answer="subQuestion.Answer"
                                   :submitted="isFormSubmitted"
-                                ></ValidationComponent>
-                              </div>
-                            </div>
-                            <div v-if="subQuestion.Type === 'Score'">
-                              <Score
-                                @AIgenerate="SendQuestionToOxy(subQuestion)"
-                                :modelValue="subQuestion"
-                                @update:modelValue="subQuestion = $event"
-                                @updateSurvey="UpdateSurveyAfterAnswer()"
-                                @getProgress="GetSectionsProgress"
-                                :index="indexSubQuestion + 1"
-                                :disabledField="survey.Submited"
-                              ></Score>
-                              <div :id="`validation-id-${subQuestion.Id}`">
-                                <ValidationComponent
-                                  :answer="subQuestion.Answer"
-                                  :submitted="isFormSubmitted"
+                                  :text="dataSquidex?.validation"
                                 ></ValidationComponent>
                               </div>
                             </div>
@@ -366,15 +342,17 @@
                               @getProgress="GetSectionsProgress"
                               :index="indexQuestion + 1"
                               :disabledField="survey.Submited"
+                              :placeholder="dataSquidex?.textComponentPlaceholder"
                             />
                             <div :id="`validation-id-${question.Id}`">
                               <ValidationComponent
                                 :answer="question.Answer"
                                 :submitted="isFormSubmitted"
+                                :text="dataSquidex?.validation"
                               ></ValidationComponent>
                             </div>
                           </div>
-                          <div v-if="question.Type === 'Check'">
+                          <div v-if="question.Type === 'Single choice'">
                             <Check
                               @AIgenerate="SendQuestionToOxy(question)"
                               :modelValue="question"
@@ -389,23 +367,7 @@
                               <ValidationComponent
                                 :answer="question.Answer"
                                 :submitted="isFormSubmitted"
-                              ></ValidationComponent>
-                            </div>
-                          </div>
-                          <div v-if="question.Type === 'Score'">
-                            <Score
-                              @AIgenerate="SendQuestionToOxy(question)"
-                              :modelValue="question"
-                              @update:modelValue="question = $event"
-                              @updateSurvey="UpdateSurveyAfterAnswer()"
-                              @getProgress="GetSectionsProgress"
-                              :index="indexQuestion + 1"
-                              :disabledField="survey.Submited"
-                            ></Score>
-                            <div :id="`validation-id-${question.Id}`">
-                              <ValidationComponent
-                                :answer="question.Answer"
-                                :submitted="isFormSubmitted"
+                                :text="dataSquidex?.validation"
                               ></ValidationComponent>
                             </div>
                           </div>
@@ -420,12 +382,13 @@
         </div>
         <div class="submit-bottom d-none d-lg-flex" v-if="!isTopSubmitInView && !survey.Submited">
           <button
+            v-if="survey.Type"
             :disabled="survey.Submited == true"
             type="button"
             class="btn btn-primary btn-md d-none d-lg-block"
             @click="SubmitSurvey()"
           >
-            Submit
+            {{ dataSquidex?.submitBtn }}
           </button>
         </div>
       </div>
@@ -439,7 +402,9 @@
           data-bs-target="#offCanvasAnnexDesktop"
           aria-controls="offCanvasAnnexDesktop"
         >
-          <img src="@/assets/images/survey-annexes.svg" alt="annexes" />Annexes
+          <img src="@/assets/images/survey-annexes.svg" alt="annexes" />{{
+            dataSquidex?.annexesBtn
+          }}
         </button>
       </div>
     </div>
@@ -452,7 +417,9 @@
     >
       <div class="offcanvas-header">
         <h5 class="flex gap-2" id="offcanvasRightLabel">
-          <img src="@/assets/images/survey-annexes.svg" alt="annexes" />Annexes
+          <img src="@/assets/images/survey-annexes.svg" alt="annexes" />{{
+            dataSquidex?.annexesBtn
+          }}
         </h5>
         <button
           type="button"
@@ -475,8 +442,13 @@
     :oxyResponse="true"
     :question="selectedQuestion"
   ></SeeQuestionAnswerModalComponent>
+  <SurveyModalComponent
+    :surveyId="specialSurveyId"
+    @retakeSurvey="RetakeDataCollectionSurvey()"
+  ></SurveyModalComponent>
 </template>
 <script>
+import oxiStore from '@/store/oxi'
 import Check from '../../components/Others/Survey/Check.vue'
 import Text from '../../components/Others/Survey/Text.vue'
 import AnnexesComponent from '@/components/Others/Survey/AnnexesComponent.vue'
@@ -488,6 +460,11 @@ import LoaderTopInfoSurveyComponent from '@/components/Others/loaders/LoaderTopI
 import StatusSurveyComponent from '@/components/Others/Survey/StatusSurveyComponent.vue'
 import SeeQuestionAnswerModalComponent from '@/components/Modals/SeeQuestionAnswerModalComponent.vue'
 import { Offcanvas, Collapse } from 'bootstrap'
+import { getSurveyPageQuery } from '@/graphs/surveyPageGraph'
+import { dataTool } from 'echarts'
+import NoContentSurveys from '@/components/noDataState/NoContentSurveys.vue'
+import SurveyModalComponent from '@/components/Modals/SurveyModalComponent.vue'
+
 export default {
   name: 'Survey',
   components: {
@@ -503,9 +480,14 @@ export default {
     StatusSurveyComponent,
     SeeQuestionAnswerModalComponent,
     Collapse,
+    NoContentSurveys,
+    SurveyModalComponent,
   },
   data() {
     return {
+      surveyDataCollection: null,
+      specialSurveyId: null,
+      dataSquidex: null,
       selectedQuestion: null,
       selectedAnswer: null,
       loaders: {},
@@ -514,12 +496,14 @@ export default {
       survey: {
         Id: null,
         OrganizationSurveyId: null,
+
         Description: '',
         Sections: [],
         Status: '',
         Submited: null,
         Title: '',
         KeyForUpdate: 0,
+        Type: null,
       },
       isFormSubmitted: false,
       isTopSubmitInView: false,
@@ -528,9 +512,80 @@ export default {
       annexes: [],
       report: [],
       abortController: null,
+      dataSquidex: {},
+      test: '',
     }
   },
   methods: {
+    RetakeDataCollectionSurvey() {
+      this.$store.commit('SET_LOADER', true)
+      this.$axios
+        .post(`/api/Survey/startSurvey/${this.surveyDataCollection?.VersionId}`)
+        .then((response) => {
+          this.specialSurveyId = response.data
+          this.$store.commit('SET_LOADER', false)
+        })
+        .catch((error) => {
+          this.$store.commit('SET_LOADER', false)
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
+    async GetSurveyDataCollection() {
+      await this.$axios
+        .get(`/api/Survey/getCollectDataOrganizationSurvey`)
+        .then((response) => {
+          this.surveyDataCollection = response.data
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
+    OpenModalSurvey(surveyData) {
+      if (surveyData.OrganisationSurveyId) {
+        this.specialSurveyId = surveyData?.OrganisationSurveyId
+        $('#surveyModal').modal('show')
+      } else {
+        this.$store.commit('SET_LOADER', true)
+        this.$axios
+          .post(`/api/Survey/startSurvey/${surveyData?.VersionId}`)
+          .then((response) => {
+            this.specialSurveyId = response.data
+            this.$store.commit('SET_LOADER', false)
+            $('#surveyModal').modal('show')
+          })
+          .catch((error) => {
+            this.$store.commit('SET_LOADER', false)
+            this.$utils.ToastNotifySomethingWentWrong()
+          })
+      }
+    },
+
+    StatusSurvey(status) {
+      switch (status) {
+        case 'progress':
+          return this.dataSquidex?.progress?.inProgress
+        case 'finished':
+          return this.dataSquidex?.progress?.finished
+        case 'not_started':
+          return this.dataSquidex?.progress?.finished
+      }
+    },
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+
+      const query = getSurveyPageQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findSurveyPageSingleton?.data
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          this.dataSquidex = cleanData
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     ResetOcctetAnswer() {
       if (this.abortController) {
         this.abortController.abort()
@@ -575,16 +630,19 @@ export default {
       const searchParams = {
         OrganizationSurveyId: id,
       }
-      const api =
-        this.$store.state.user.UserName && !this.$store.state.user.UserRoles.includes('Guest')
-          ? `/api/Administration/getOrganizationSurvey?organisationSurveyId=${id}`
-          : `/api/Survey/getOrganizationSurvey?${new URLSearchParams(searchParams)}`
+      const api = !this.$store.state.user.UserRoles.includes('Guest')
+        ? `/api/Administration/getOrganizationSurvey?organisationSurveyId=${id}`
+        : `/api/Survey/getOrganizationSurvey?${new URLSearchParams(searchParams)}`
       await this.$axios
         .get(api)
         .then((response) => {
-          this.loaders.isSurveyLoaded = true
-          this.PrepareSurvey(response)
-          this.GetReportData(id)
+          if (response.data.Type) {
+            this.loaders.isSurveyLoaded = true
+            this.PrepareSurvey(response)
+            this.GetReportData(id)
+          } else {
+            this.loaders.isSurveyLoaded = true
+          }
         })
         .catch((error) => {
           if (error) {
@@ -598,39 +656,41 @@ export default {
     },
     PrepareSurvey(response) {
       this.survey = response.data
+      //process QUESTIONS from sections level 1
       this.survey.Sections = this.survey.Sections.map((section) => ({
         ...section,
         Questions: section.Questions.map((question) => ({
           ...question,
           Answer:
-            question.Type === 'Check' || question.Type === 'Score'
+            question.Type === 'Single choice'
               ? (question.Answers?.find((item) => item.Check) ?? null)
               : question.Answer,
         })),
       }))
-
+      //process SUBSECTIONS level 1 which have parent id & questions from them,
       this.survey.Sections = this.survey.Sections.map((section) => {
         return {
           ...section,
-          SubSections: section.SubSection.filter((subs) => !subs.ParentId).map((subs) => ({
+          SubSections: section.SubSections.filter((subs) => subs.ParentId).map((subs) => ({
             ...subs,
             Questions: subs.Questions.map((question) => ({
               ...question,
               Answer:
-                question.Type === 'Check' || question.Type === 'Score'
+                question.Type === 'Single choice'
                   ? (question.Answers?.find((item) => item.Check) ?? null)
                   : question.Answer,
             })),
           })),
         }
       })
-
       this.survey.Sections = this.survey.Sections.map((section) => {
+        //add Subsections field for each question
         const updatedQuestions = section.Questions.map((question) => ({
           ...question,
           SubSections: [],
         }))
-        const subsections = section.SubSection
+        const subsections = section.SubSections
+        //for each SUBSECTION find index of it which have parentId == id of question(from questions list), and add it to Subsections of it
         if (subsections.length) {
           subsections.forEach((subsec) => {
             const questionIndex = updatedQuestions.findIndex((q) => q.Id === subsec.ParentId)
@@ -719,8 +779,11 @@ export default {
           this.ScrollToValidation(question.Id)
           return false
         }
-        if (question.Type == 'Check') {
-          if (question.Answer?.Answer == 'Other' && !question.Answer.Mentions) {
+        if (question.Type == 'Single choice') {
+          if (
+            question.Answer?.Answer == this.dataSquidex?.check?.otherAnswer &&
+            !question.Answer.Mentions
+          ) {
             this.ScrollToValidation(question.Id)
             return false
           }
@@ -733,8 +796,11 @@ export default {
                 this.ScrollToValidation(subQuestion.Id)
                 return false
               }
-              if (subQuestion.Type == 'Check') {
-                if (subQuestion.Answer?.Answer == 'Other' && !subQuestion.Answer.Mentions) {
+              if (subQuestion.Type == 'Single choice') {
+                if (
+                  subQuestion.Answer?.Answer == this.dataSquidex?.check?.otherAnswer &&
+                  !subQuestion.Answer.Mentions
+                ) {
                   this.ScrollToValidation(subQuestion.Id)
                   return false
                 }
@@ -750,8 +816,11 @@ export default {
               this.ScrollToValidation(question.Id)
               return false
             }
-            if (question.Type == 'Check') {
-              if (question.Answer?.Answer == 'Other' && !question.Answer.Mentions) {
+            if (question.Type == 'Single choice') {
+              if (
+                question.Answer?.Answer == this.dataSquidex?.check?.otherAnswer &&
+                !question.Answer.Mentions
+              ) {
                 this.ScrollToValidation(question.Id)
                 return false
               }
@@ -793,16 +862,23 @@ export default {
             .then((response) => {
               this.$store.commit('SET_LOADER', false)
               this.GetSurvey(this.$route.params.surveyId)
-              this.$utils.ToastNotify('success', 'Survey submitted!')
+              this.$utils.ToastNotify('success', this.dataSquidex?.surveySubmittedMsg)
               window.scrollTo({ top: 0, behavior: 'smooth' })
+              if (
+                this.survey?.ContentTag == 'maturity' &&
+                this.$store.state.user.UserRoles.includes('Guest')
+              ) {
+                this.OpenModalSurvey(this.surveyDataCollection)
+              }
             })
-            .catch(() => {
+            .catch((error) => {
               this.$store.commit('SET_LOADER', false)
               this.$utils.ToastNotifySomethingWentWrong()
             })
         }
       }
     },
+
     SubmitButtonObserver() {
       this.observer = new IntersectionObserver(
         (entries) => {
@@ -821,7 +897,7 @@ export default {
     },
     GetAnnexes() {
       this.$axios
-        .get(`/api/Survey/getSurveyAttachments?surveyId=${this.survey.Id}`)
+        .get(`/api/Survey/getSurveyAttachments?surveyId=${this.$route.params.surveyId}`)
         .then((response) => {
           this.annexes = response.data
         })
@@ -833,10 +909,9 @@ export default {
       const searchParams = {
         organisationSurveyId: id,
       }
-      const api =
-        this.$store.state.user.UserName && !this.$store.state.user.UserRoles.includes('Guest')
-          ? `/api/Administration/getScoreSurveyReports?organisationSurveyId=${id}`
-          : `/api/Survey/getScoreSurveyReports?${new URLSearchParams(searchParams)}`
+      const api = !this.$store.state.user.UserRoles.includes('Guest')
+        ? `/api/Administration/getScoreSurveyReports?organisationSurveyId=${id}`
+        : `/api/Survey/getScoreSurveyReports?${new URLSearchParams(searchParams)}`
       if (this.survey.Type == 'score') {
         this.$axios
           .get(api)
@@ -849,97 +924,60 @@ export default {
       }
     },
     async SendQuestionToOxy(question) {
-      this.selectedQuestion = question.Title
-
-      this.selectedAnswer = ''
-      $('#seeQuestionAnswer').modal('show')
-      if (this.abortController) {
-        this.abortController.abort()
-      }
-      this.abortController = new AbortController()
-
-      const obj = {
-        Prompt:
-          `Help the user to answer to this question related to cyber security: "'${question.Title}'"` +
-          (question.Answers.length > 0
-            ? ` .And i have to choose between: ` +
-              question.Answers.map((x) => x.Answer + `${x.Comment ? `- ${x.Comment}` : ''}`).join(
-                ', ',
-              )
-            : '') +
-          '. In a nice html and css format only with h4, h5, small, strong, p and ul with li with spaces between sections and not send ```html\n',
-        ...(this.$route.params.organisationId && {
-          OrganisationId: this.$route.params.organisationId,
-        }),
-      }
-
-      try {
-        const api =
-          this.$store.state.user.UserName && !this.$store.state.user.UserRoles.includes('Guest')
-            ? `/api/Assistent/sendMessageAdm`
-            : `/api/Assistent/sendMessage`
-        const response = await this.$axios.post(api, obj, {
-          signal: this.abortController.signal,
-        })
-        this.selectedAnswer = response.data
-      } catch (error) {
-        if (error.name === 'CanceledError' || error.name === 'AbortError') {
-        } else if (error.status == 429) {
-          this.selectedAnswer = 'Oxi can’t answer right now, please come back in a few minutes.'
-        } else {
-          this.$utils.ToastNotifySomethingWentWrong()
-        }
-      }
+      const prompt =
+        `${this.$utils.replacePlaceholders(this.dataSquidex?.sendQuestionOxy1A, {
+          questionTitle: question.Title,
+        })}` +
+        (question.Answers.length > 0
+          ? `${this.dataSquidex?.sendQuestionOxy1B} ` +
+            question.Answers.map((x) => x.Answer + `${x.Comment ? `- ${x.Comment}` : ''}`).join(
+              ', ',
+            )
+          : '') +
+        `${this.dataSquidex.sendQuestionOxy1C}`
+      oxiStore.commit('PREPARE_OXI', {
+        introductionText: '',
+        title: question.Title,
+        description: '',
+        prompt,
+      })
     },
     async SendResultQuestionToOxy(question) {
       this.selectedQuestion = question.Title
         ? question.CategoryOfScore
-          ? `Help me understand and improve my score in the category ${question.Title}, where my current score is ${question.Score}.`
+          ? `${this.$utils.replacePlaceholders(this.dataSquidex?.resultOxyPrompt0A, {
+              questionTitle: question.Title,
+              questionScore: question.Score,
+            })}`
           : question.Title
-        : `Your score is: ${question.Score}. Here are some recommendations and practical tips to strengthen your security :`
-
-      this.selectedAnswer = ''
-      $('#seeQuestionAnswer').modal('show')
-      if (this.abortController) {
-        this.abortController.abort()
-      }
-      this.abortController = new AbortController()
+        : `${this.$utils.replacePlaceholders(this.dataSquidex?.resultOxyPrompt0B, {
+            questionScore: question.Score,
+          })}`
 
       const prompt1 = question.Title
-          ? `Help the user to understand and help to improve score for category"'${question.Title}'" from ${this.survey.Title} survey` +
-            `with score ${question.Score}.` +
-            'Give recommendations and best practices tips ' +
-            'in a nice html and css format only with h4, h5, small, strong, p and ul with li with spaces between sections and not send ```html\n'
-          : `Help the user to understand and help to improve score for ${this.survey.Title} survey with score"` +
-            `${question.Score}.` +
-            'Give recomadation and best practices tips ' +
-            'in a nice html and css format only with h4, h5, small, strong, p and ul with li with spaces between sections and not send ```html\n',
-        prompt2 =
-          `This is the result for ${this.survey.Title} survey : ${question.Title}. ` +
-          'Give a recommendation, explain what it means, and suggest what the user should do next.' +
-          'in a nice html and css format only with h4, h5, small, strong, p and ul with li with spaces between sections and not send ```html\n'
+          ? ` ${this.$utils.replacePlaceholders(this.dataSquidex?.resultOxyPrompt1A, {
+              questionTitle: question.Title,
+              surveyTitle: this.survey.Title,
+              questionScore: question.Score,
+            })}`
+          : `${this.$utils.replacePlaceholders(this.dataSquidex?.resultOxyPrompt1B, {
+              surveyTitle: this.survey.Title,
+              questionScore: question.Score,
+            })}`,
+        prompt2 = `${this.$utils.replacePlaceholders(this.dataSquidex?.resultOxyPrompt2, {
+          surveyTitle: this.survey.Title,
+          questionTitle: question.Title,
+        })}`
       const obj = {
         Prompt: question.Score == 'no-score' ? prompt2 : prompt1,
-        ...(this.$route.params.organisationId && {
-          OrganisationId: this.$route.params.organisationId,
-        }),
       }
-      try {
-        const api = this.$store.state.user.UserName && !this.$store.state.user.UserRoles.includes('Guest')
-          ? `/api/Assistent/sendMessageAdm`
-          : `/api/Assistent/sendMessage`
-        const response = await this.$axios.post(api, obj, {
-          signal: this.abortController.signal,
-        })
-        this.selectedAnswer = response.data
-      } catch (error) {
-        if (error.name === 'CanceledError' || error.name === 'AbortError') {
-        } else if (error.status == 429) {
-          this.selectedAnswer = 'Oxi can’t answer right now, please come back in a few minutes.'
-        } else {
-          this.$utils.ToastNotifySomethingWentWrong()
-        }
-      }
+
+      oxiStore.commit('PREPARE_OXI', {
+        introductionText: '',
+        title: this.selectedQuestion,
+        description: '',
+        prompt: obj.Prompt + this.dataSquidex.resultOxyPrompt3,
+      })
     },
     FalseSaveSurvey() {
       this.$store.commit('SET_LOADER', true)
@@ -963,9 +1001,18 @@ export default {
   },
   async created() {
     const id = this.$route.params.surveyId
+    this.GetHomeDataSquidex()
     this.GetSectionsProgress()
     await this.GetSurvey(id)
     this.GetAnnexes()
+    if (
+      this.$store.state.user.UserRoles.includes('Guest') &&
+      this.survey?.ContentTag == 'maturity'
+    ) {
+      await this.GetSurveyDataCollection()
+    }
+
+    // this.OpenModalSurvey(this.surveyDataCollection)
   },
 }
 </script>

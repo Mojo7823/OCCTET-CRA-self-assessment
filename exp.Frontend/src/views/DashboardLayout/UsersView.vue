@@ -142,10 +142,6 @@
       </div>
     </div>
   </div>
-  <EditCompanyModalComponent
-    @updateOrganisation="GetOrganisation()"
-    :copyCompany="userToEdit"
-  ></EditCompanyModalComponent>
   <AddUserModalComponent @updateUsers="GetUsers()"></AddUserModalComponent>
   <EditUserModalComponent
     @updateUsers="GetUsers()"
@@ -156,7 +152,6 @@
 import PaginationComponent from '@/components/Others/PaginationComponent.vue'
 
 import OrderByComponent from '@/components/Others/OrderByComponent.vue'
-import EditCompanyModalComponent from '@/components/Modals/EditCompanyModalComponent.vue'
 import NotFoundComponent from '@/components/Others/NotFoundComponent.vue'
 import LoaderTableComponent from '@/components/Others/loaders/LoaderTableComponent.vue'
 import AddUserModalComponent from '@/components/Modals/AddUserModalComponent.vue'
@@ -165,7 +160,6 @@ export default {
   name: 'Users',
   components: {
     PaginationComponent,
-    EditCompanyModalComponent,
     NotFoundComponent,
     OrderByComponent,
     LoaderTableComponent,

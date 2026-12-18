@@ -4,78 +4,50 @@
       <div class="row mx-0">
         <div class="col-12 col-lg-4">
           <div class="add-code-card">
-            <h2 class="roboto-cond fw-600 mb-40-px mt-5 mt-lg-0">
-              {{ forgetCode ? 'Reset your code' : 'Enter your code' }}
-            </h2>
-            <h4 class="white-opc-75 mb-40-px">
-              {{
-                forgetCode
-                  ? 'Enter your email address to reset your code'
-                  : 'To access all surveys, you need an access code received after registration.'
-              }}
-            </h4>
-            <div class="position-relative mb-2 mb-md-0">
-              <input
-                v-if="!forgetCode"
-                v-model="accessCode"
-                type="text"
-                class="input-opaque w-100"
-                placeholder="Your code"
-                aria-label="Your code"
-                aria-describedby="Your code"
-              />
-
-              <Form
-                v-else
-                @submit="ResetCode"
-                ref="formReset"
-                :validation-schema="schema2"
-                v-slot="{ errors }"
-              >
-                <Field
-                  v-model="emailForResetCode"
+            <div v-if="dataSquidex?.blueSideText?.textContent">
+              <RichTextComponent :text="dataSquidex?.blueSideText?.textContent"></RichTextComponent>
+              <div class="position-relative mt-3 mb-2 mb-md-0">
+                <input
+                  v-model="accessCode"
                   type="text"
                   class="input-opaque w-100"
-                  placeholder="Enter email"
-                  aria-label="Enter email"
-                  aria-describedby="Enter email"
-                  autocomplete="off"
-                  name="resetEmail"
-                ></Field>
+                  :placeholder="dataSquidex?.blueSideBtnMsg"
+                  aria-label="Your code"
+                  aria-describedby="Your code"
+                />
 
-                <button type="submit" class="btn arrow" @click="ResetCode()"></button>
-                <ErrorMessage name="resetEmail" class="color-white mt-3"></ErrorMessage>
-              </Form>
-              <button
-                v-if="!forgetCode"
-                type="button"
-                class="btn arrow"
-                :class="{ loading: loginLoading }"
-                @click="LogIn()"
-              ></button>
+                <button
+                  type="button"
+                  class="btn arrow"
+                  :class="{ loading: loginLoading }"
+                  @click="LogIn()"
+                ></button>
+              </div>
+              <h6 class="color-white mt-2" v-if="errorCode">{{ dataSquidex?.codeInvalidError }}</h6>
             </div>
-            <h6 class="color-white mt-2" v-if="errorCode">Your code is not valid !</h6>
-            
+            <LoaderRegisterBluePartComponent v-else></LoaderRegisterBluePartComponent>
           </div>
         </div>
+
         <div class="col-12 col-lg-auto padding-es-28px">
           <div class="separator-cols d-none d-lg-flex">
             <img src="@/assets/images/register-bar-1.png" alt="" />
-            <h6 class="fw-700">OR</h6>
+            <h6 class="fw-700">{{ dataSquidex?.orText }}</h6>
             <img src="@/assets/images/register-bar-2.png" alt="" />
           </div>
           <div class="separator-cols d-none d-sm-flex d-lg-none">
             <img src="@/assets/images/register-bar-mobile.png" alt="" />
-            <h6 class="fw-700">OR</h6>
+            <h6 class="fw-700">{{ dataSquidex?.orText }}</h6>
             <img src="@/assets/images/register-bar-mobile.png" alt="" />
           </div>
           <div class="flex my-4 color-N-900 d-sm-none">
-            <h6 class="fw-700">OR</h6>
+            <h6 class="fw-700">{{ dataSquidex?.orText }}</h6>
           </div>
         </div>
-        <div class="col-12 col-lg px-4 px-lg-0 pe-lg-5">
+
+        <div v-if="dataSquidex?.title" class="col-12 col-lg px-4 px-lg-0 pe-lg-5">
           <div class="register-form">
-            <h2 class="title-form">Register your company</h2>
+            <h2 class="title-form">{{ dataSquidex?.title }}</h2>
             <Form
               @submit="Register"
               ref="formRegister"
@@ -84,14 +56,16 @@
             >
               <div class="row">
                 <div class="col-12 col-sm-6 col-xl-8">
-                  <label for="company-name" class="form-label">Company name</label>
+                  <label for="company-name" class="form-label">{{
+                    dataSquidex?.companyName?.label
+                  }}</label>
                   <Field
                     type="text"
                     v-model="request.Name"
                     class="form-control"
                     :class="{ 'border-danger': errors.companyName }"
                     id="company-name"
-                    placeholder="Company name"
+                    :placeholder="dataSquidex?.companyName?.placeholder"
                     aria-describedby="company-name"
                     autocomplete="off"
                     name="companyName"
@@ -102,7 +76,7 @@
                   <div class="position-relative" ref="popupWrapper">
                     <div class="flex-align-center">
                       <label for="Vat" class="form-label flex-align-center position-relative"
-                        >Company Number / VAT
+                        >{{ dataSquidex?.companyNumber?.label }}
                       </label>
                       <img
                         ref="popupTrigger"
@@ -118,7 +92,7 @@
                       v-if="popupVatDetails"
                       class="custom-tooltip w-100"
                       ref="popupContent"
-                      v-html="popupContent"
+                      v-html="dataSquidex?.companyVatNote?.textContent"
                     ></div>
                   </div>
 
@@ -128,7 +102,7 @@
                     class="form-control"
                     :class="{ 'border-danger': errors.vat }"
                     id="Vat"
-                    placeholder="VAT"
+                    :placeholder="dataSquidex?.companyName?.placeholder"
                     aria-describedby="vat"
                     name="vat"
                   ></Field>
@@ -137,28 +111,30 @@
               </div>
               <div class="row mt-3">
                 <div class="col-12 col-sm-6">
-                  <label for="domain" class="form-label">Website URL</label>
+                  <label for="domain" class="form-label">{{
+                    dataSquidex?.websiteUrl?.label
+                  }}</label>
                   <Field
                     type="text"
                     v-model="request.Domain"
                     class="form-control"
                     :class="{ 'border-danger': errors.domain }"
                     id="domain"
-                    placeholder="Domain"
+                    :placeholder="dataSquidex?.websiteUrl?.placeholder"
                     aria-describedby="domain"
                     name="domain"
                   ></Field>
                   <ErrorMessage name="domain" class="error-message"></ErrorMessage>
                 </div>
                 <div class="col-12 col-sm-6 mt-3 mt-sm-0">
-                  <label class="form-label">Country</label>
+                  <label class="form-label">{{ dataSquidex?.country?.label }}</label>
                   <Field name="country" v-model="request.Country">
                     <multiselect
                       class="custom-multiselect"
                       :class="{ 'field-error': errors.country }"
                       v-model="request.Country"
                       :options="countries"
-                      placeholder="Country"
+                      :placeholder="dataSquidex?.country?.placeholder"
                       selected-label=""
                       deselect-label=""
                       select-label=""
@@ -173,45 +149,41 @@
               </div>
               <div class="row mt-3">
                 <div class="col-12 col-sm-6">
-                  <label class="form-label">Company size</label>
+                  <label class="form-label">{{ dataSquidex?.companySize?.label }}</label>
                   <Field name="companySize" v-model="request.CompanySize">
                     <multiselect
                       class="custom-multiselect"
                       :class="{ 'field-error': errors.companySize }"
                       v-model="request.CompanySize"
-                      :options="companySizes"
-                      placeholder="Company size"
+                      :options="companySizes || []"
+                      :placeholder="dataSquidex?.companySize?.placeholder"
                       selected-label=""
                       deselect-label=""
                       select-label=""
+                      label="textSize"
+                      track-by="size"
                     ></multiselect
                   ></Field>
                   <ErrorMessage name="companySize" class="error-message"></ErrorMessage>
                 </div>
                 <div class="col-12 col-sm-6 mt-3 mt-sm-0">
-                  <label class="form-label">Business sectors</label
-                  ><span class="color-grey fs-12px ms-2"
-                    ><i
-                      >(Check your sector
-                      <router-link
-                        target="_blank"
-                        :to="{
-                          name: 'domains',
-                        }"
-                      >
-                        here
-                      </router-link>
-                      )</i
-                    ></span
-                  >
-                  <!-- {{ request.ActivitySectors }} -->
+                  <div class="d-flex align-items-center wrap mb-7-px">
+                    <label class="form-label mb-0 me-2">{{
+                      dataSquidex?.businessSectors?.label
+                    }}</label>
+                    <RichTextComponent
+                      :text="dataSquidex?.businessSectorNote?.textContent"
+                    ></RichTextComponent>
+                  </div>
+
+                  <!-- {{ dataSquidex }} -->
                   <Field name="activitySectors" v-model="request.ActivitySectors">
                     <multiselect
                       class="custom-multiselect"
                       :class="{ 'field-error': errors.activitySectors }"
                       v-model="request.ActivitySectors"
                       :options="activitySectors"
-                      placeholder="Select sectors"
+                      :placeholder="dataSquidex?.businessSectors?.placeholder"
                       selected-label=""
                       deselect-label=""
                       select-label=""
@@ -227,14 +199,14 @@
               </div>
 
               <div class="col-12 mt-3">
-                <label class="form-label">Select countries where you sale</label>
+                <label class="form-label">{{ dataSquidex?.selectCountriesWhereSale?.label }}</label>
                 <Field name="deliveryCountries" v-model="request.DeliveryCountries">
                   <multiselect
                     class="custom-multiselect"
                     :class="{ 'field-error': errors.deliveryCountries }"
                     v-model="request.DeliveryCountries"
                     :options="deliveryCountries"
-                    placeholder="Countries"
+                    :placeholder="dataSquidex?.selectCountriesWhereSale?.placeholder"
                     selected-label=""
                     deselect-label=""
                     select-label=""
@@ -247,7 +219,7 @@
                 ></Field>
                 <ErrorMessage name="deliveryCountries" class="error-message"></ErrorMessage>
                 <h6 class="color-grey fs-12px mt-2 ms-2">
-                  <i>*If you don’t sell in European countries, the CRA does not apply to you.</i>
+                  <i>{{ dataSquidex?.selectCountriesWhereSaleNote }}</i>
                 </h6>
               </div>
 
@@ -255,42 +227,48 @@
 
               <div class="row mb-2">
                 <div class="col-12 col-md mt-3 mt-lg-0">
-                  <label for="company-contact-person" class="form-label">Contact person</label>
+                  <label for="company-contact-person" class="form-label">{{
+                    dataSquidex?.contactPerson?.label
+                  }}</label>
                   <Field
                     type="text"
                     v-model="request.ContactName"
                     class="form-control"
                     :class="{ 'border-danger': errors.contactPerson }"
                     id="company-contact-person"
-                    placeholder="Name"
+                    :placeholder="dataSquidex?.contactPerson?.placeholder"
                     aria-describedby="company-contact-person"
                     name="contactPerson"
                   ></Field>
                   <ErrorMessage name="contactPerson" class="error-message"></ErrorMessage>
                 </div>
                 <div class="col-12 col-md mt-3 mt-lg-0">
-                  <label for="company-email" class="form-label">Contact email</label>
+                  <label for="company-email" class="form-label">{{
+                    dataSquidex?.contactEmail?.label
+                  }}</label>
                   <Field
                     type="text"
                     v-model="request.ContactEmail"
                     class="form-control"
                     :class="{ 'border-danger': errors.contactEmail }"
                     id="company-email"
-                    placeholder="Email"
+                    :placeholder="dataSquidex?.contactEmail?.placeholder"
                     aria-describedby="contact-email"
                     name="contactEmail"
                   ></Field>
                   <ErrorMessage name="contactEmail" class="error-message"></ErrorMessage>
                 </div>
                 <div class="col-12 col-md mt-3 mt-lg-0">
-                  <label for="company-contact-role" class="form-label">Role</label>
+                  <label for="company-contact-role" class="form-label">{{
+                    dataSquidex?.role?.label
+                  }}</label>
                   <Field
                     type="text"
                     v-model="request.ContactPersonRole"
                     class="form-control"
                     :class="{ 'border-danger': errors.contactRole }"
                     id="company-contact-role"
-                    placeholder="Role"
+                    :placeholder="dataSquidex?.role?.placeholder"
                     aria-describedby="company-name"
                     name="contactRole"
                   ></Field>
@@ -298,7 +276,7 @@
                 </div>
               </div>
               <h6 class="color-grey fs-12px">
-                <i>*You must be the authorized legal representative of your organization.</i>
+                <i>{{ dataSquidex?.legalRepresentativeNote }}</i>
               </h6>
               <div class="form-check mt-3 mt-md-2">
                 <Field
@@ -316,22 +294,20 @@
                 /></Field>
 
                 <label class="form-check-label pointer" for="flexCheckDefault">
-                  I confirm that I am the legally authorized representative of my organization and
-                  consent to the processing of my personal data in accordance with the
-                  <router-link target="_blank" :to="{ name: 'gdpr' }"
-                    >Privacy Policy and GDPR</router-link
-                  >
-                  requirements, for the purpose of managing my company’s CRA compliance
-                  assessments.</label
-                >
+                  <RichTextComponent
+                    :text="dataSquidex?.consentMessage?.textContent"
+                  ></RichTextComponent>
+                </label>
               </div>
               <ErrorMessage name="agreement" class="error-message"></ErrorMessage>
               <div class="d-flex justify-content-center justify-content-lg-end mb-lg-4 mt-40-px">
-                <button class="btn btn-secondary" type="submit">Register</button>
+                <button class="btn btn-secondary" type="submit">{{ dataSquidex?.btnText }}</button>
               </div>
             </Form>
           </div>
-          
+        </div>
+        <div v-else class="col-12 col-lg px-4 px-lg-0 pe-lg-5">
+          <LoaderRegisterComponent></LoaderRegisterComponent>
         </div>
       </div>
     </div>
@@ -348,6 +324,11 @@ import { Form, Field, ErrorMessage } from 'vee-validate'
 import * as yup from 'yup'
 import SentAccessRequestModalComponent from '@/components/Modals/SentAccessRequestModalComponent.vue'
 import tokenService from '@/services/token.service'
+import { getRegisterQuery } from '@/graphs/registerGraph'
+import RichTextComponent from '@/components/RichTextComponent.vue'
+import LoaderRegisterComponent from '../loaders/LoaderRegisterComponent.vue'
+import LoaderRegisterBluePartComponent from '../loaders/LoaderRegisterBluePartComponent.vue'
+import { getOrganisationSizesQuery } from '@/graphs/companySizesGraph'
 export default {
   name: '',
   components: {
@@ -355,13 +336,16 @@ export default {
     Field,
     ErrorMessage,
     SentAccessRequestModalComponent,
+    RichTextComponent,
+    LoaderRegisterComponent,
+    LoaderRegisterBluePartComponent,
   },
   data() {
     return {
+      dataSquidex: null,
       loginLoading: false,
       loaders: {},
       countries: [],
-      companySizes: ['Micro (1–9)', 'Small (10–49)', 'Medium (50–249)', 'Large (250+)'],
       activitySectors: [],
       deliveryCountries: [],
       request: {
@@ -386,16 +370,47 @@ export default {
       emailForResetCode: null,
       loginRecaptcha: null,
       popupVatDetails: false,
-      popupContent: `
-      Please provide your Company Identification Number:
-        <ul>
-          <li>If your company has a VAT number, enter it here.</li>
-          <li>If not, you may enter your EUID (European Unique Identifier) instead.</li>
-        </ul>
-      `,
+      companySizes: null,
     }
   },
   methods: {
+    async GetOrganisationSizesSquidex() {
+      const lang = this.$utils.getCookie()
+      const query = getOrganisationSizesQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findOrganisationSizesSingleton
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          cleanData = this.$utils.transformImageFields(cleanData)
+          this.companySizes = cleanData?.data?.sizes
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
+
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+
+      const query = getRegisterQuery(lang)
+      this.loaders.isSquidexDataLoaded = false
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findRegisterSectionSingleton?.data?.register
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          this.dataSquidex = cleanData[0]?.data
+          this.loaders.isSquidexDataLoaded = true
+        })
+        .catch((error) => {
+          this.loaders.isSquidexDataLoaded = true
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
+
     OpenPopup(popupValue) {
       this.popupVatDetails = !this.popupVatDetails
     },
@@ -425,6 +440,11 @@ export default {
           //set new access and refresh token
           tokenService.setJwtToken(response.data.AccessToken)
           tokenService.setRefreshToken(response.data.RefreshToken)
+
+          if (surveyId) {
+            localStorage.removeItem('surveyId')
+          }
+
           this.$router.push({
             name: 'surveys',
           })
@@ -443,6 +463,7 @@ export default {
       this.request.CaptchaToken = token
       const request = {
         ...this.request,
+        CompanySize: this.request.CompanySize?.size,
         Domain:
           this.request.Domain?.startsWith('http://') || this.request.Domain?.startsWith('https://')
             ? this.request.Domain
@@ -458,18 +479,20 @@ export default {
           if (response.data == 'ConfirmEmail') {
             this.$swal.fire({
               icon: 'success',
-              title: 'Register request has been sent!',
-              text: 'Check your email!',
+              title: this.dataSquidex?.registerRequestSent,
+              text: this.dataSquidex?.checkEmail,
               showCancelButton: false,
+              confirmButtonText: this.dataSquidex?.okBtnText,
             })
           }
 
           if (response.data == 'Pending') {
             this.$swal.fire({
               icon: 'success',
-              title: 'Register request has been sent!',
-              text: ' Wait for administrator confirmation!',
+              title: this.dataSquidex?.registerRequestSent,
+              text: this.dataSquidex?.waitAdministratorConfirmation,
               showCancelButton: false,
+              confirmButtonText: this.dataSquidex?.okBtnText,
             })
           }
 
@@ -477,7 +500,7 @@ export default {
         })
         .catch((error) => {
           this.$store.commit('SET_LOADER', false)
-          if (error.response.data.message == 'Organisation already exists!') {
+          if (error.response.data.message == this.dataSquidex?.organisationAlreadyExists) {
             $('#sentAccessRequest').modal('show')
           } else {
             this.$utils.ToastNotifySomethingWentWrong()
@@ -538,12 +561,12 @@ export default {
       return yup.object({
         companyName: yup
           .string()
-          .required('This field is required')
-          .min(3, 'Minimum 3 characters')
-          .max(500, 'Maximum 500 characters'),
-        agreement: yup.boolean().oneOf([true], 'You must agree to the Terms and Conditions.'),
-        vat: yup.string().required('This field is required'),
-       
+          .required(this.dataSquidex?.validations?.companyName?.requiredField)
+          .min(3, this.dataSquidex?.validations?.companyName?.minValueRequired)
+          .max(500, this.dataSquidex?.validations?.companyName?.maxValueRequired),
+        agreement: yup.boolean().oneOf([true], this.dataSquidex?.validations?.agreement?.agreement),
+        vat: yup.string().required(this.dataSquidex?.validations?.companyNumber?.requiredField),
+
         domain: yup
           .string()
           .nullable()
@@ -560,49 +583,49 @@ export default {
             }
             return currentValue
           })
-          .required('This field is required')
-          .url('Invalid URL'),
-        country: yup.object().required('This field is required'),
-        companySize: yup.string().required('This field is required'),
+          .required(this.dataSquidex?.validations?.websiteUrl?.requiredField)
+          .url(this.dataSquidex?.validations?.websiteUrl?.invalidUrl),
+        country: yup.object().required(this.dataSquidex?.validations?.country?.requiredField),
+        companySize: yup
+          .object()
+          .required(this.dataSquidex?.validations?.companySize?.requiredField),
         activitySectors: yup
           .array()
-          .min(1, 'Select at least one sector')
-          .required('This field is required'),
-        deliveryCountries: yup.array().min(1, 'Select a country').required('Select a country'),
+          .min(1, this.dataSquidex?.validations?.businessSectors?.selectAtLeastOneElement)
+          .required(this.dataSquidex?.validations?.businessSectors?.requiredField),
+        deliveryCountries: yup
+          .array()
+          .min(1, this.dataSquidex?.validations?.countriesWhereSale?.selectCountry)
+          .required(this.dataSquidex?.validations?.countriesWhereSale?.selectCountry),
         contactPerson: yup
           .string()
-          .required('This field is required')
-          .min(3, 'Minimum 3 characters')
-          .max(500, 'Maximum 500 characters'),
+          .required(this.dataSquidex?.validations?.contactPerson?.requiredField)
+          .min(3, this.dataSquidex?.validations?.contactPerson?.minValueRequired)
+          .max(500, this.dataSquidex?.validations?.contactPerson?.maxValueRequired),
         contactEmail: yup
           .string()
-          .required('This field is required')
-          .email('Address is not correct')
-          .max(500, 'Maximum 500 characters'),
+          .required(this.dataSquidex?.validations?.contactEmail?.requiredField)
+          .email(this.dataSquidex?.validations?.contactEmail?.invalidEmailAddress)
+          .max(500, this.dataSquidex?.validations?.contactEmail?.maxValueRequired),
         contactRole: yup
           .string()
-          .required('This field is required')
-          .min(3, 'Minimum 3 characters')
-          .max(200, 'Maximum 200 characters'),
-      })
-    },
-    schema2() {
-      return yup.object({
-        resetEmail: yup
-          .string()
-          .required('This field is required')
-          .email('Address is not correct')
-          .max(500, 'Maximum 500 characters'),
+          .required(this.dataSquidex?.validations?.role?.requiredField)
+          .min(3, this.dataSquidex?.validations?.role?.minValueRequired)
+          .max(200, this.dataSquidex?.validations?.role?.maxValueRequired),
       })
     },
   },
 
-  mounted() {
+  async mounted() {
+    await this.GetHomeDataSquidex()
     this.$loadRecaptchaScript()
     document.addEventListener('click', this.HandleClickOutsidePopup)
   },
   beforeUnmount() {
     document.removeEventListener('click', this.HandleClickOutsidePopup)
+  },
+  created() {
+    this.GetOrganisationSizesSquidex()
   },
 }
 </script>
@@ -707,7 +730,7 @@ export default {
 }
 
 .custom-tooltip {
-  position:absolute;
+  position: absolute;
   top: 100%;
   left: 0;
   background: #ffffff;

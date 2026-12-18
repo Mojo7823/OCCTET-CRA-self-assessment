@@ -224,7 +224,7 @@
                           font-size: 24px;
                           font-weight: 600;
                         "
-                        >Access Code</span
+                        >[title]</span
                       >
                     </td>
                   </tr>
@@ -289,7 +289,7 @@
                           font-weight: 600;
                           line-height: 110.00000000000001%;
                         "
-                        >Company name: [companyName]</span
+                        >[companyName]: [companyNameValue]</span
                       >
                     </td>
                   </tr>
@@ -307,7 +307,7 @@
                           font-weight: 600;
                           line-height: 110.00000000000001%;
                         "
-                        >Company VAT: [vat]</span
+                        >[companyVat]: [vatValue]</span
                       >
                     </td>
                   </tr>
@@ -325,8 +325,7 @@
                           font-weight: 600;
                           line-height: 110.00000000000001%;
                         "
-                        >Keep it safe to view your company information and
-                        complete surveys</span
+                        >[message]</span
                       >
                     </td>
                   </tr>
@@ -348,14 +347,14 @@
                           
                         "
                         >
-                          Go to 
+                          [btnText]
                         <a
                               href="[BaseLink]"
                               target="_blank"
                               style="
                                 text-align:center;
                               " >
-                              home
+                              [btnText2]
                             </a>
                         
                         

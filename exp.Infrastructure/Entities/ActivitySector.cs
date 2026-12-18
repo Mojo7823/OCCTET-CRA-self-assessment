@@ -7,13 +7,11 @@ public partial class ActivitySector
 {
     public int Id { get; set; }
 
-    public string Name { get; set; } = null!;
-
-    public string? Exemples { get; set; }
-
     public int? ActivitySectorId { get; set; }
 
     public virtual ActivitySector? ActivitySectorNavigation { get; set; }
+
+    public virtual ICollection<ActivitySectorsTransalation> ActivitySectorsTransalations { get; set; } = new List<ActivitySectorsTransalation>();
 
     public virtual ICollection<ActivitySector> InverseActivitySectorNavigation { get; set; } = new List<ActivitySector>();
 

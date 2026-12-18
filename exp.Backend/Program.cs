@@ -4,27 +4,35 @@ using exp.backend.Auth;
 using exp.Backend.Auth;
 using exp.Backend.Data;
 using exp.Backend.Helpers;
+using exp.Backend.Hubs;
 using exp.Infrastructure.Context;
 using exp.Infrastructure.Repositories.ActivitySectors;
+using exp.Infrastructure.Repositories.AnswearOptions;
 using exp.Infrastructure.Repositories.Attachments;
 using exp.Infrastructure.Repositories.Countries;
+using exp.Infrastructure.Repositories.Languages;
+using exp.Infrastructure.Repositories.LanguageTranslations;
 using exp.Infrastructure.Repositories.Organisations;
 using exp.Infrastructure.Repositories.OrganisationSurveys;
 using exp.Infrastructure.Repositories.Questions;
 using exp.Infrastructure.Repositories.Roles;
 using exp.Infrastructure.Repositories.Sections;
+using exp.Infrastructure.Repositories.Squidex;
 using exp.Infrastructure.Repositories.SurveyResponses;
 using exp.Infrastructure.Repositories.Surveys;
 using exp.Infrastructure.Repositories.Users;
 using exp.Infrastructure.Repositories.VwOrganisationResults;
 using exp.Models.Helpers;
+using exp.Services.AiAssistant;
 using exp.Services.CopilotAgent;
 using exp.Services.Email;
+using exp.Services.Languages;
 using exp.Services.OrganisationAdministrationService;
 using exp.Services.Organisations;
 using exp.Services.OrganisationSurveys;
-using exp.Services.Questions;
 using exp.Services.Reports;
+using exp.Services.Squidex;
+using exp.Services.SurveyResults;
 using exp.Services.Surveys;
 using exp.Services.Users;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -68,7 +76,6 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddDbContext<SurveyDBContext>(options =>
     options.UseNpgsql(connectionString.Value.Value));
 
-
 VaultSettings vaultSettings = new VaultSettings()
 {
     #region JWTToken
@@ -81,11 +88,18 @@ VaultSettings vaultSettings = new VaultSettings()
     SmtpUser = secretClient.GetSecret("SmtpUser").Value.Value,
     SmtpPass = secretClient.GetSecret("SmtpPass").Value.Value,
     #endregion
+    #region Squidex
+    SquidexClientId = secretClient.GetSecret("SquidexClientId").Value.Value,
+    SquidexDomain = secretClient.GetSecret("SquidexDomain").Value.Value,
+    SquidexClientSecret = secretClient.GetSecret("SquidexClientSecret").Value.Value,
 
+    #endregion
     ApplicationUrl = secretClient.GetSecret("ApplicationUrl").Value.Value,
     EmailContact = secretClient.GetSecret("EmailContact").Value.Value,
     RecaptchaSecretKey = secretClient.GetSecret("RecaptchaSecretKey").Value.Value,
-    AgentCopilotBearer = secretClient.GetSecret("AgentCopilotBearer").Value.Value
+    AgentCopilotBearer = secretClient.GetSecret("AgentCopilotBearer").Value.Value,
+    AiAssistantUrl = secretClient.GetSecret("AiAssistantUrl").Value.Value,
+    AiAssistantBearer = secretClient.GetSecret("AiAssistantBearer").Value.Value
 
 };
 
@@ -136,6 +150,18 @@ builder.Services.AddAuthentication(options =>
     };
     options.Events = new JwtBearerEvents
     {
+        // Browsers can't set an Authorization header on the WebSocket handshake, so the
+        // SignalR JS client passes the JWT via accessTokenFactory as ?access_token=.
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            var path = context.HttpContext.Request.Path;
+            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/assistant"))
+            {
+                context.Token = accessToken;
+            }
+            return Task.CompletedTask;
+        },
         OnTokenValidated = async context =>
         {
             var userManager = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
@@ -172,7 +198,11 @@ builder.Services.AddControllers(options =>
     var cacheProfiles = builder.Configuration
             .GetSection("CacheProfiles")
             .GetChildren();
-
+    //foreach (var cacheProfile in cacheProfiles)
+    //{
+    //    options.CacheProfiles
+    //    .Add(cacheProfile.Key, cacheProfile.Get<CacheProfile>());
+    //}
 });
 
 builder.Services.AddCors();
@@ -220,7 +250,14 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddSingleton(vaultSettings);
 
 // dependence injection
+builder.Services.AddTransient<AuthHandler>();
 builder.Services.AddHttpClient<IRecaptchaService, RecaptchaService>();
+builder.Services.AddHttpClient<ISquidexRepository, SquidexRepository>(client =>
+{
+    client.BaseAddress = new Uri(vaultSettings.SquidexDomain);
+}).AddHttpMessageHandler<AuthHandler>();
+
+builder.Services.AddScoped<ISquidexService, SquidexService>();
 
 builder.Services.AddScoped<IBasicRegisterMethods, BasicRegisterMethods>();
 builder.Services.AddScoped<IEmailService, EmailService>();
@@ -238,7 +275,6 @@ builder.Services.AddScoped<ISurveyRepository, SurveyRepository>();
 
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
 builder.Services.AddScoped<ISectionSurveyRepository, SectionSurveyRepository>();
-builder.Services.AddScoped<ISurveyContentService, SurveyContentService>();
 
 builder.Services.AddScoped<IQuestionAttachments, QuestionAttachments>();
 
@@ -259,10 +295,41 @@ builder.Services.AddScoped<IVwOrganisationResultRepository, VwOrganisationResult
 builder.Services.AddScoped<IVwSectionReports, VwSectionReports>();
 builder.Services.AddScoped<IOrganisationReportsRepository, OrganisationReportsRepository>();
 
+builder.Services.AddScoped<ISurveyVersionRepository, SurveyVersionRepository>();
+
 builder.Services.AddScoped<ICopilotAgentService, CopilotAgentService>();
+
+builder.Services.AddSignalR();
+builder.Services.AddHttpClient<IAiAssistantService, AiAssistantService>();
+
+builder.Services.AddScoped<IAnswearOptionRepository, AnswearOptionRepository>();
+
+
+builder.Services.AddScoped<ILanguageRepository, LanguageRepository>();
+builder.Services.AddScoped<ILanguageTranslationRepository, LanguageTranslationRepository>();
+builder.Services.AddScoped<ILanguageService, LanguageService>();
+
+#region Survey Result
+builder.Services.AddScoped<IRuleEvaluator, RuleEvaluator>();
+builder.Services.AddScoped<ISurveyTypeResult, ScoreCalculator>();
+builder.Services.AddScoped<ISurveyTypeResult, RuleEngineService>();
+
+builder.Services.AddScoped<SurveyResultResolver>();
+#endregion
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpContextAccessor();
+
+var dataProtectionKeyId = builder.Configuration.GetSection("KeyVault:DataProtectionKeyId").Value;
+if (string.IsNullOrWhiteSpace(dataProtectionKeyId))
+{
+    throw new InvalidOperationException(
+        "Missing configuration 'KeyVault:DataProtectionKeyId'. Set it to the Azure Key Vault key identifier " +
+        "(e.g. https://<vault>.vault.azure.net/keys/<key-name>) used to encrypt Data Protection keys at rest.");
+}
 
 builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(@"..\exp.Backend\DataProtectionKeys"))
+    .ProtectKeysWithAzureKeyVault(new Uri(dataProtectionKeyId), credential)
     .SetApplicationName("Surveys");
 
 var myOptions = new MyRateLimitOptions();
@@ -313,11 +380,13 @@ app.Use(async (context, next) =>
 app.UseHttpsRedirection();
 app.UseResponseCaching();
 app.UseRateLimiter();
+app.UseMiddleware<LanguageMiddleware>();
 
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<ErrorHandlerMiddleware>();
 app.MapControllers();
+app.MapHub<AssistantHub>("/hubs/assistant");
 
 
 app.Run();

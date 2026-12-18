@@ -5,13 +5,13 @@
       class="col"
       :key="annex.id"
       :class="['annex mb-2', { 'is-active': currentIndex == index }]"
-      @click="currentIndex = index; this.$refs.activeAnnex.scrollTop = 0"
+      @click="((currentIndex = index), (this.$refs.activeAnnex.scrollTop = 0))"
     >
       {{ annex.Name }}
     </div>
   </div>
   <div ref="activeAnnex" v-if="annexes.length > 0" class="w-100 active-annex" id="gallery">
-    <div v-html="annexes[currentIndex].Content"></div>
+    <div @click="HandleAnnexClick" v-html="annexes[currentIndex].Content"></div>
   </div>
 </template>
 <script>
@@ -22,6 +22,7 @@ export default {
     copyAnnexes: Array,
     activeAnnex: null,
   },
+  emits: 'open-annex-from-text',
   data() {
     return {
       annexes: [],
@@ -30,20 +31,30 @@ export default {
   },
   methods: {
     ShowAnnex(id) {},
+    HandleAnnexClick(event) {
+      const target = event.target.closest('.annex-link') || event.target.closest('.box-annex')
+      if (!target) return
+      const annexName = target.dataset.annex
+      const index = this.annexes.findIndex((item) => item.Name === annexName)
+      if (index === -1) return
+
+      this.currentIndex = index
+      this.$refs.activeAnnex.scrollTop = 0
+    },
   },
   mounted() {
     const offcanvasAnnexDesktop = document.getElementById('offCanvasAnnexDesktop')
     offcanvasAnnexDesktop.addEventListener('hide.bs.offcanvas', () => {
-      this.currentIndex=0
+      this.currentIndex = 0
     })
     offcanvasAnnexDesktop.addEventListener('show.bs.offcanvas', () => {
-       this.$refs.activeAnnex.scrollTop = 0
+      this.$refs.activeAnnex.scrollTop = 0
     })
     const offCanvasMobileAnnexes = document.getElementById('offCanvasMobileAnnexes')
     offCanvasMobileAnnexes.addEventListener('hide.bs.offcanvas', () => {
-     this.currentIndex=0
+      this.currentIndex = 0
     })
-     offCanvasMobileAnnexes.addEventListener('show.bs.offcanvas', () => {
+    offCanvasMobileAnnexes.addEventListener('show.bs.offcanvas', () => {
       this.$refs.activeAnnex.scrollTop = 0
     })
   },
@@ -77,8 +88,14 @@ export default {
   font-weight: 600;
 }
 
-.active-annex{
+.active-annex {
   height: 100%;
   overflow: auto;
+}
+
+.annex-link {
+  color: #0d6efd;
+  cursor: pointer;
+  text-decoration: underline;
 }
 </style>

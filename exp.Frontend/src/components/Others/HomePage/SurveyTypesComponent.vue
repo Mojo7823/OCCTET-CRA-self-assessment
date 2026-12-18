@@ -1,83 +1,132 @@
 <template>
   <div class="overflow-hidden">
     <div class="container-lg survey-types-section p-se-20-px">
-      <h1 class="title">Start CRA Check</h1>
+      <div v-if="dataSquidex?.title?.textContent && loaders.areSurveysLoaded">
+        <RichTextComponent
+          class="pb-4 text-center"
+          :text="dataSquidex?.title?.textContent"
+        ></RichTextComponent>
 
-      <div class="row g-lg-5">
-        <div
-          class="col-12 col-md-6 col-lg-4 mb-3 mb-lg-0"
-          v-for="(item, index) in items"
-          :key="index"
-        >
-          <div class="card h-lg-100">
-            <div class="card-body">
-              <div>
-                <h5 class="card-title">{{ item.Name }}</h5>
-                <p class="card-text">
-                  {{ item.Description }}
-                </p>
-              </div>
-              <div>
-                <span class="green mt-4 mb-40-px">{{ item.Label }}</span>
+        <div class="row g-lg-5">
+          <div
+            class="col-12 col-md-6 col-lg-4 mb-3 mb-lg-0"
+            v-for="(item, index) in items"
+            :key="index"
+          >
+            <div class="card h-lg-100">
+              <div class="card-body">
+                <div>
+                  <h5 class="card-title">{{ item.Name }}</h5>
+                  <p
+                    class="card-text"
+                    :title="item.Description.length > 300 ? item.Description : ''"
+                  >
+                    {{ $utils.TextLimiter(item.Description, 300) }}
+                  </p>
+                </div>
+                <div>
+                  <span class="green mt-4 mb-40-px">{{
+                    item.IsPublic
+                      ? `${dataSquidex?.items?.startLabel}`
+                      : `${dataSquidex?.items?.registerLabel}`
+                  }}</span>
 
-                <button
-                  v-if="item.Button == 'Go to register'"
-                  class="btn btn-secondary w-100"
-                  @click="$emit('scroll', 'register')"
-                  type="button"
-                >
-                  {{ item.Button }}
-                </button>
+                  <button
+                    v-if="!item.IsPublic"
+                    class="btn btn-secondary w-100"
+                    @click="$emit('scroll', 'register')"
+                    type="button"
+                  >
+                    {{ dataSquidex?.items?.registerButton }}
+                  </button>
 
-                <button @click="StartSurvey()" v-else class="btn btn-secondary w-100" type="button">
-                  {{ item.Button }}
-                </button>
+                  <button
+                    @click="StartSurvey(item.Name)"
+                    v-else
+                    class="btn btn-secondary w-100"
+                    type="button"
+                  >
+                    {{ dataSquidex?.items?.startButton }}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
+      
+      <LoaderCardSurveysComponent v-else></LoaderCardSurveysComponent>
+      <NoContentCardsContent v-if="items.length == 0"></NoContentCardsContent>
     </div>
   </div>
 </template>
 <script>
+import RichTextComponent from '@/components/RichTextComponent.vue'
+import LoaderCardSurveysComponent from '../loaders/LoaderCardSurveysComponent.vue'
+import NoContentCardsContent from '@/components/noDataState/NoContentCardsContent.vue'
 export default {
   name: '',
-  emits: ['scroll'],
+  emits: ['scroll', 'surveyVersionId', 'surveyName', 'register'],
+  props: {
+    dataSquidex: {
+      type: Object,
+      default: {},
+    },
+  },
+  components: {
+    RichTextComponent,
+    LoaderCardSurveysComponent,
+    NoContentCardsContent,
+  },
   data() {
     return {
-      items: [
-        {
-          Name: 'CRA awareness',
-          Description:
-            "This survey is designed for SMEs and FOSS contributors to help assess whether their products or activities fall under the scope of the EU Cyber Resilience Act (CRA). By answering a few questions, you'll gain clarity on your obligations and help us identify where additional guidance and tools are needed.",
-          Label: 'Start right now',
-          Button: 'Start now',
-        },
-        {
-          Name: 'Self assessment -qualification',
-          Description:
-            'This questionnaire helps SMEs determine whether the CRA regulation applies to them, assess the criticality of their products or services, and access practical guidance on conformity and maturity assessments.',
-          Label: 'Must be registered',
-          Button: 'Go to register',
-        },
-        {
-          Name: 'Self assessment -CRA maturity',
-          Description:
-            'This maturity assessment helps SMEs evaluate their technical readiness, identify areas for improvement, and benchmark themselves against similar organizations.',
-          Label: 'Must be registered',
-          Button: 'Go to register',
-        },
-      ],
+      items: [],
+      surveyVersionId: null,
+      loaders: {},
     }
   },
   methods: {
-    StartSurvey() {
+    GetSurveys() {
+      this.loaders.areSurveysLoaded = false
+      this.$axios
+        .get(`/api/Survey/getPublicDetailsSurveys`)
+        .then((response) => {
+          this.items = response.data.filter((item) => item.ContentTag != 'collection')
+
+          console.log(this.items )
+
+          const item = this.items.find((item) => item?.ContentTag=='awareness')
+          if (item) {
+            this.GetLastVersionId(item)
+          }
+          this.loaders.areSurveysLoaded = true
+        })
+        .catch((error) => {
+          this.loaders.areSurveysLoaded = true
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
+    GetLastVersionId(item) {
+      this.$axios
+        .get(`/api/Survey/getLastVersionId?surveyId=${item.Id}`)
+        .then((response) => {
+          this.surveyVersionId = response.data
+          const surveyData = {
+            VersionId: this.surveyVersionId,
+            SurveyName: item.Name,
+          }
+          this.$emit('surveyVersionId', surveyData)
+        })
+        .catch(() => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
+    StartSurvey(name) {
       const surveyId = localStorage.getItem('surveyId')
       if (!surveyId) {
-        const firstSurveyId = import.meta.env.VITE_FIRST_SURVEY_ID
+        // const firstSurveyId = import.meta.env.VITE_FIRST_SURVEY_ID
         this.$axios
-          .post(`/api/Survey/startPublicSurvey/${firstSurveyId}`)
+          .post(`/api/Survey/startPublicSurvey/${this.surveyVersionId}`)
           .then((response) => {
             const surveyId = response.data
             localStorage.setItem('surveyId', JSON.stringify(surveyId))
@@ -85,7 +134,7 @@ export default {
               name: 'first-survey',
               params: {
                 surveyId: surveyId,
-                surveyName:"CRA awareness"
+                surveyName: name,
               },
             })
           })
@@ -96,17 +145,20 @@ export default {
         this.$router.push({
           name: 'first-survey',
           params: {
-                surveyId: surveyId,
-                surveyName:"CRA awareness"
-              },
+            surveyId: surveyId,
+            surveyName: name,
+          },
         })
       }
     },
   },
+  created() {
+    this.GetSurveys()
+  },
 }
 </script>
 <style scoped>
-  .survey-types-section {
+.survey-types-section {
   padding-bottom: 0px;
 }
 .title {
@@ -142,9 +194,9 @@ export default {
   .h-lg-100 {
     height: 100%;
   }
-    .survey-types-section {
-  padding-bottom: 50px;
-}
+  .survey-types-section {
+    padding-bottom: 50px;
+  }
 }
 
 @media (min-width: 1200px) {
@@ -152,10 +204,8 @@ export default {
     font-size: 48px;
     margin-bottom: 56px;
   }
-    .survey-types-section {
-  padding-bottom: 90px;
-}
-  
-
+  .survey-types-section {
+    padding-bottom: 90px;
+  }
 }
 </style>

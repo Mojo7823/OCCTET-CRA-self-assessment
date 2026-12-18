@@ -24,5 +24,13 @@ namespace exp.Models.ViewModels
         public string? CompanySize { get; set; }
         public int? Take { get; set; } = 10;
         public int? ActivityDomainId { get; set; }
+        public int? VersionId { get; set; }
     }
-}
+   
+    public class CollectionQuestionReportViewModel
+    {
+        public string? QuestionName { get; set; }
+        public List<BaseReportViewModel>? Answers { get; set; }
+        
+    }
+} 

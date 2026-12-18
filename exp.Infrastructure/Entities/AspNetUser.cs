@@ -48,6 +48,4 @@ public partial class AspNetUser
     public virtual ICollection<AspNetUserToken> AspNetUserTokens { get; set; } = new List<AspNetUserToken>();
 
     public virtual ICollection<Organisation> Organisations { get; set; } = new List<Organisation>();
-
-    public virtual ICollection<Survey> Surveys { get; set; } = new List<Survey>();
 }

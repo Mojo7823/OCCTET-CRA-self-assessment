@@ -23,10 +23,10 @@
         public string? Answer { get; set; }
         public string Type { get; set; } = default!;
         public List<BaseViewModel>? Attachments { get; set; }
-        public int? ParentId { get; set; }
     }
     public class AnswerViewModel
     {
+        public int Id { get; set; }
         public string? Answer { get; set; }
         public string? Prompt { get; set; }
         public string? Mentions { get; set; }
@@ -39,7 +39,7 @@
         public string Title { get; set; } = default!;
         public string? Description { get; set; }
         public int? ParentId { get; set; }
-        public List<SectionDetailsViewModel>? SubSection { get; set; }
+        public List<SectionDetailsViewModel>? SubSections { get; set; }
         public List<QuestionAnswersViewModel> Questions { get; set; } = default!;
     }
     public class SurveyResponseDetailsViewModel
@@ -52,6 +52,12 @@
         public string? Description { get; set; }
         public bool? Submited { get; set; }
         public string? Result { get; set; }
+        public string? ContentTag { get; set; }
         public List<SectionDetailsViewModel> Sections { get; set; } = default!;
+    }
+    public class CollectionSurveyDetailsViewModel
+    {
+        public int? OrganisationSurveyId { get; set; }
+        public int VersionId { get; set; }
     }
 }

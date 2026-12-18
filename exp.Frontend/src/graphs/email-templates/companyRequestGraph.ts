@@ -1,0 +1,20 @@
+export const getCompanyRequestQuery = (lang = 'en') => `
+{
+  findCompanyRequestSingleton{
+    data{
+      title{
+        ${lang}
+      }
+      companyName{
+        ${lang}
+      }
+      companyVat{
+        ${lang}
+      }
+      message{
+        ${lang}
+      }
+    }
+  }
+}
+`

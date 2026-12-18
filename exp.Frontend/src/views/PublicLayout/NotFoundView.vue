@@ -1,23 +1,63 @@
 <template>
-  <MenuSecondaryPage></MenuSecondaryPage>
+  <MenuComponent></MenuComponent>
 
   <div class="hero-bg">
     <img class="hero-bg-curve" src="@/assets/images/hero-bg-curve.webp" alt="" />
   </div>
-  <div class="text-position">
-    <h1 class="hero-section-title">Not Found...</h1>
+  <div class="text-position text-center">
+
+    <h2 class="text-white mb-4">{{dataSquidex?.text}}</h2>
+    <RichTextComponent
+      v-if="dataSquidex?.content.html"
+      :text="dataSquidex?.content.html"
+      class="text-white mb-5"
+    ></RichTextComponent>
+
+    <router-link
+      v-if="dataSquidex?.btnText"
+      :to="{ name: 'home' }"
+      class="btn btn-primary"
+    >
+      {{ dataSquidex?.btnText }}
+    </router-link>
   </div>
 </template>
 <script>
-import MenuSecondaryPage from '@/components/Others/MenuSecondaryPageComponent.vue'
+import MenuComponent from '@/components/Others/MenuComponent.vue'
+import RichTextComponent from '@/components/RichTextComponent.vue'
+import { getNotFoundPageQuery } from '@/graphs/notfoundPageGraph';
 export default {
   name: '',
   components: {
-    MenuSecondaryPage,
+    MenuComponent,
+    RichTextComponent,
   },
   data() {
-    return {}
+    return {
+      dataSquidex:null
+    }
   },
+  methods:{
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+
+      const query = getNotFoundPageQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findNotFoundPageSingleton?.data
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          this.dataSquidex = cleanData
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
+  },
+  created(){
+    this.GetHomeDataSquidex()
+  }
 }
 </script>
 <style scoped>
@@ -76,10 +116,16 @@ export default {
 }
 .text-position {
   position: absolute;
-  top: 40%;
+  top: 25vh;
   left: 50%;
   transform: translate(-50%, -50%);
   text-align: center;
+}
+
+.back-home-btn {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
 }
 
 @media (min-width: 1200px) {

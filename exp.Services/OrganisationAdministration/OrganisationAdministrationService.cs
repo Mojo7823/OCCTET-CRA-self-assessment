@@ -17,7 +17,7 @@ namespace exp.Services.OrganisationAdministrationService
         {
             _organizationRepository = organizationRepository;
             _emailService = emailService;
-            _dataProtector = dataProtectionProvider.CreateProtector("DataProtectionKey");
+            _dataProtector = dataProtectionProvider.CreateProtector("OCCTET.Survey.AnswerProtection");
             _vaultSettings = vaultSettings;
         }
 
@@ -25,7 +25,6 @@ namespace exp.Services.OrganisationAdministrationService
         public PagingViewModel<OrganisationsDetailsViewModel> GetOrganisations(FilterCompanies filter)
         {
             var organisations = _organizationRepository.GetAll().Where(x => x.ConfirmRegister == true && x.ConfirmEmail == true).AsEnumerable();
-
             if (!organisations.Any())
             {
                 return new PagingViewModel<OrganisationsDetailsViewModel>();
@@ -208,11 +207,8 @@ namespace exp.Services.OrganisationAdministrationService
 
             var appUrl = _vaultSettings.ApplicationUrl;
 
-            await _organizationRepository.Update(organisation);
             string organizationName = System.Net.WebUtility.HtmlEncode(organisation.Name);
-
-            var bodyText = $"Here is your access code for {organizationName}:";
-            _emailService.SendEmailAccessCode(_dataProtector.Unprotect(organisation.ContactPersonEmail), appUrl!, _dataProtector.Unprotect(organisation.AccessCode), bodyText, organisation.Vat, organisation.Name);
+            await _emailService.SendEmailAccessCode(_dataProtector.Unprotect(organisation.ContactPersonEmail), appUrl!, _dataProtector.Unprotect(organisation.AccessCode), organisation.Vat, organisation.Name);
 
         }
         #endregion
@@ -230,7 +226,7 @@ namespace exp.Services.OrganisationAdministrationService
             if (response.IsAprrove == false)
             {
                 await _organizationRepository.DeleteAsync(organisation);
-                _emailService.RejectedRequest(_dataProtector.Unprotect(organisation.ContactPersonEmail), appUrl!, organisation.Vat, organisation.Name);
+                await _emailService.RejectedRequest(_dataProtector.Unprotect(organisation.ContactPersonEmail), appUrl!, organisation.Vat, organisation.Name);
                 return;
             }
             organisation.ConfirmEmail = response.IsAprrove;
@@ -239,9 +235,7 @@ namespace exp.Services.OrganisationAdministrationService
 
             await _organizationRepository.Update(organisation);
             string organizationName = System.Net.WebUtility.HtmlEncode(organisation.Name);
-
-            var bodyText = $"Here is your access code for {organizationName}:";
-            _emailService.SendEmailAccessCode(_dataProtector.Unprotect(organisation.ContactPersonEmail), appUrl!, _dataProtector.Unprotect(organisation.AccessCode), bodyText, organisation.Vat, organisation.Name);
+            await _emailService.SendEmailAccessCode(_dataProtector.Unprotect(organisation.ContactPersonEmail), appUrl!, _dataProtector.Unprotect(organisation.AccessCode), organisation.Vat, organisation.Name);
         }
         #endregion
 

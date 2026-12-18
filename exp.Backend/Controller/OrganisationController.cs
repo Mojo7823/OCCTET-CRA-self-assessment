@@ -33,9 +33,9 @@ namespace exp.Backend.Controller
         }
         [AllowAnonymous]
         [HttpPost("resendCode")]
-        public IActionResult ResendCode(string code)
+        public async Task<IActionResult> ResendCode(string code)
         {
-            _organisationService.ResendCode(code);
+            await _organisationService.ResendCode(code);
 
             return Ok();
         }
@@ -63,7 +63,7 @@ namespace exp.Backend.Controller
             {
                 return BadRequest(new { success = false, message = "Bot detected, access denied" });
             }
-            _organisationService.AcceptMemberRequest(memberRequestEmail, organisationVat, accessCode);
+            await _organisationService.AcceptMemberRequest(memberRequestEmail, organisationVat, accessCode);
 
             return Ok();
         }
@@ -107,17 +107,17 @@ namespace exp.Backend.Controller
         }
         [AllowAnonymous]
         [HttpGet("getDeliveryCountries")]
-        public async Task<IActionResult> GetDeliveryCountries(string? searchText = null)
+        public IActionResult GetDeliveryCountries(string? searchText = null)
         {
-            var result = await _organisationService.GetDeliveryCountries(searchText);
+            var result = _organisationService.GetDeliveryCountries(searchText);
 
             return Ok(result);
         }
         [AllowAnonymous]
         [HttpGet("getCountries")]
-        public async Task<IActionResult> GetCountries()
+        public IActionResult GetCountries()
         {
-            var result = await _organisationService.GetCountries();
+            var result = _organisationService.GetCountries();
 
             return Ok(result);
         }

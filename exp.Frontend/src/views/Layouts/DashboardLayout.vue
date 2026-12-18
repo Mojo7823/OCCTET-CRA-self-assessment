@@ -1,19 +1,21 @@
 <template>
   <div class="min-height admin-layout">
     <div>
-      <MenuAdminComponent
-        v-if="shouldShowMenuAdmin"
-      ></MenuAdminComponent>
+      <MenuAdminComponent v-if="shouldShowMenuAdmin"></MenuAdminComponent>
       <MenuSurveysComponent v-else></MenuSurveysComponent>
       <div class="container-lg margin-top-85px p-se-20-px">
-        <BreadCrumbComponent  v-if="!['surveys', 'reports'].includes($route.name)"></BreadCrumbComponent>
+        <BreadCrumbComponent
+          v-if="!['surveys', 'reports'].includes($route.name)"
+        ></BreadCrumbComponent>
       </div>
       <RouterView></RouterView>
     </div>
     <!-- <FooterComponent></FooterComponent> -->
   </div>
+  <AskOxiModalComponent />
 </template>
 <script>
+import AskOxiModalComponent from '@/components/Modals/AskOxiModalComponent.vue'
 import MenuSurveysComponent from '@/components/Others/MenuSurveysComponent.vue'
 import FooterComponent from '@/components/Others/FooterComponent.vue'
 import '../../assets/administrationLayout.css'
@@ -26,6 +28,7 @@ export default {
     FooterComponent,
     BreadCrumbComponent,
     MenuAdminComponent,
+    AskOxiModalComponent,
   },
   data() {
     return {}

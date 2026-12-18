@@ -94,6 +94,8 @@
                     selected-label=""
                     deselect-label=""
                     select-label=""
+                    track-by="size"
+                    label="textSize"
                   ></multiselect
                 ></Field>
                 <ErrorMessage name="companySize" class="error-message"></ErrorMessage>
@@ -214,6 +216,7 @@
 </template>
 <script>
 import { Form, Field, ErrorMessage } from 'vee-validate'
+import { getOrganisationSizesQuery } from '@/graphs/companySizesGraph';
 import * as yup from 'yup'
 export default {
   name: 'EditCompanyAdminModal',
@@ -248,12 +251,30 @@ export default {
       },
       loaders: {},
       countries: [],
-      companySizes: ['Micro (1–9)', 'Small (10–49)', 'Medium (50–249)', 'Large (250+)'],
+      companySizes: [],
       activitySectors: [],
       deliveryCountries: [],
     }
   },
   methods: {
+    async GetOrganisationSizesSquidex() {
+      const lang = this.$utils.getCookie()
+      const query = getOrganisationSizesQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findOrganisationSizesSingleton
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          cleanData = this.$utils.transformImageFields(cleanData)
+          this.companySizes = cleanData?.data?.sizes
+          const obj = this.companySizes?.find((item) => item.size === this.company.CompanySize)
+          this.company.CompanySize = obj || null
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     ShowDomains(){
       $('#editCompanyAdminModal').modal('hide');
       this.$router.push({
@@ -309,7 +330,7 @@ export default {
         Name: this.company.Name,
         Domain: this.company.Domain,
         ActivitySectors: this.company.ActivitySectors.map((item) => item.Id),
-        CompanySize: this.company.CompanySize,
+        CompanySize: this.company.CompanySize?.size,
         CountryId: this.company.Country.Id,
         DeliveryCountries: this.company.DeliveryCountries.map((item) => item.Id),
         ContactName: this.company.ContactName,
@@ -333,6 +354,7 @@ export default {
   watch: {
     copyCompany(newVal, oldVal) {
       this.company = JSON.parse(JSON.stringify(newVal))
+      this.GetOrganisationSizesSquidex()
     },
   },
   computed: {
@@ -362,7 +384,7 @@ export default {
           .required('This field is required')
           .url('Invalid URL'),
         country: yup.object().required('This field is required'),
-        companySize: yup.string().required('This field is required'),
+        companySize: yup.object().required('This field is required'),
         activitySectors: yup
           .array()
           .min(1, 'Select at least one sector')

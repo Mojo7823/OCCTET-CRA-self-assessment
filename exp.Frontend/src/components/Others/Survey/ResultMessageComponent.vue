@@ -1,75 +1,138 @@
 <template>
-  <h3 class="fw-600 mb-3 px-3 px-sm-3">{{ surveyType == 'score' ? 'Results' : 'Result' }}</h3>
+  <template v-if="surveyType == 'score'">
+    <h3 class="fw-600 mb-3 px-3">
+      {{ surveyType == 'score' ? dataSquidex?.resultLabel : dataSquidex?.resultsLabel }}
+    </h3>
+    <div class="white-box mb-3 mx-0 py-4" style="min-height: auto">
+      <div class="row align-items-center px-1 r">
+        <div class="col-md mb-4 mb-md-0">
+          <MaturityInformationsComponent :score="result" :text="maturityLevelText" />
+        </div>
+        <div class="col-md-auto d-flex justify-content-center">
+          <button
+            v-if="$route.name != 'first-survey'"
+            type="button"
+            class="btn btn-info px-5"
+            @click="
+              $emit(
+                'resultOxySuggestions',
+                surveyType == 'score'
+                  ? { Title: '', Score: result }
+                  : { Title: result, Score: 'no-score' },
+              )
+            "
+          >
+            <img src="@/assets/images/ai-icon.svg" alt="" /> {{ dataSquidex?.suggestionsLabel }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </template>
+  <template>
+    <div class="mb-3 mx-0">
+      <div class="row align-items-center px-1">
+        <div class="col">
+          <h3 class="fw-600 mb-3 px-3">
+            {{ surveyType == 'score' ? dataSquidex?.resultLabel : dataSquidex?.resultsLabel }}
+          </h3>
+        </div>
+        <div class="col-auto">
+          <button
+            v-if="$route.name != 'first-survey'"
+            type="button"
+            class="btn btn-info px-5"
+            @click="
+              $emit(
+                'resultOxySuggestions',
+                surveyType == 'score'
+                  ? { Title: '', Score: result }
+                  : { Title: result, Score: 'no-score' },
+              )
+            "
+          >
+            <img src="@/assets/images/ai-icon.svg" alt="" /> {{ dataSquidex?.suggestionsLabel }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </template>
+
   <div
     class="white-box"
     :class="{ 'py-4': surveyType != 'score', 'align-items-center': surveyType == 'rule_check' }"
   >
-    <div v-if="surveyType == 'score'" class="row container-score">
-      <div class="col-12 col-xxl">
-        <h6 v-for="(item, index) in report.OrganisationResult" class="result-row">
-          {{ item.Category }}
-          <span class="flex-align-center position-relative ps-5">
-            <div
-              @click="$emit('resultOxySuggestions', { Title: item.Category, Score: item.Result, CategoryOfScore:true })"
-              v-if="$route.name != 'first-survey'"
-              class="ai-icon"
-            ></div>
-            {{ item.Result }}
-          </span>
-        </h6>
-      </div>
-      <div class="col-12 col-xxl-auto px-5">
-        <div class="score">
-          <img width="1" class="rotate-90" src="@/assets/images/bar-result-1.svg" alt="" />
-          <div class="score-circle">
-            <svg width="100" height="100">
-              <circle cx="50" cy="50" r="45" stroke="#ddd" stroke-width="5" fill="none" />
-              <circle
-                id="progress-bar"
-                cx="50"
-                cy="50"
-                r="45"
-                :stroke-dasharray="circumference"
-                :stroke-dashoffset="dashOffset"
-                stroke="#00aaff"
-                stroke-width="5"
-                fill="none"
-                stroke-linecap="round"
-                transform="rotate(-90 50 50)"
-              />
-              <text x="50%" y="45%" text-anchor="middle" fill="#666" font-size="18">Score</text>
-              <text
-                x="50%"
-                y="70%"
-                text-anchor="middle"
-                fill="#00aaff"
-                font-size="18"
-                font-weight="600"
-              >
-                {{ result }}
-              </text>
-            </svg>
+    <div v-if="surveyType == 'score'">
+      <template v-if="report?.OrganisationResult?.length > 0">
+        <div class="row container-score">
+          <div class="col-12 col-xxl">
+            <h6 v-for="(item, index) in report.OrganisationResult" class="result-row">
+              {{ item.Category }}
+              <span class="flex-align-center position-relative ps-5">
+                <div
+                  @click="
+                    $emit('resultOxySuggestions', {
+                      Title: item.Category,
+                      Score: item.Result,
+                      CategoryOfScore: true,
+                    })
+                  "
+                  v-if="$route.name != 'first-survey'"
+                  class="ai-icon"
+                ></div>
+                {{ item.Result }}
+              </span>
+            </h6>
           </div>
-          <img width="1" class="rotate-90" src="@/assets/images/bar-result-2.svg" alt="" />
+          <div class="col-12 col-xxl-auto px-5">
+            <div class="score">
+              <img width="1" class="rotate-90" src="@/assets/images/bar-result-1.svg" alt="" />
+              <div class="score-circle">
+                <svg width="100" height="100">
+                  <circle cx="50" cy="50" r="45" stroke="#ddd" stroke-width="5" fill="none" />
+                  <circle
+                    id="progress-bar"
+                    cx="50"
+                    cy="50"
+                    r="45"
+                    :stroke-dasharray="circumference"
+                    :stroke-dashoffset="dashOffset"
+                    stroke="#00aaff"
+                    stroke-width="5"
+                    fill="none"
+                    stroke-linecap="round"
+                    transform="rotate(-90 50 50)"
+                  />
+                  <text x="50%" y="45%" text-anchor="middle" fill="#666" font-size="18">
+                    {{ dataSquidex?.scoreLabel }}
+                  </text>
+                  <text
+                    x="50%"
+                    y="70%"
+                    text-anchor="middle"
+                    fill="#00aaff"
+                    font-size="18"
+                    font-weight="600"
+                  >
+                    {{ result }}
+                  </text>
+                </svg>
+              </div>
+              <img width="1" class="rotate-90" src="@/assets/images/bar-result-2.svg" alt="" />
+            </div>
+          </div>
+          <div class="col-12 col-xxl mb-5 position-relative">
+            <div class="result-chart" v-if="chartOptions.xaxis.categories" id="chart" :key="key">
+              <apexchart
+                type="radar"
+                :options="chartOptions"
+                :series="series"
+                ref="radarChart"
+              ></apexchart>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="col-12 col-xxl mb-5 position-relative">
-        <button
-          type="button"
-          class="btn btn-info btn-sm btn-oxy-result"
-          @click="$emit('resultOxySuggestions', { Title: null, Score: result })"
-        >
-          <img src="@/assets/images/ai-icon.svg" alt="" /> Suggestions
-        </button>
-        <div class="result-chart" v-if="chartOptions.xaxis.categories" id="chart" :key="key">
-          <apexchart
-            type="radar"
-            :options="chartOptions"
-            :series="series"
-            ref="radarChart"
-          ></apexchart>
-        </div>
-      </div>
+      </template>
+      <div v-else><LoaderResultComponent></LoaderResultComponent></div>
     </div>
     <div class="row h-100" v-if="surveyType == 'rule_check'">
       <img class="bg-blue-result" src="@/assets/images/blue-bg-result.png" alt="" />
@@ -82,7 +145,7 @@
           class="btn btn-info btn-sm mt-3"
           @click="$emit('resultOxySuggestions', { Title: result, Score: 'no-score' })"
         >
-          <img src="@/assets/images/ai-icon.svg" alt="" /> Suggestions
+          <img src="@/assets/images/ai-icon.svg" alt="" /> {{ dataSquidex?.suggestionsLabel }}
         </button>
       </div>
       <div class="col-12 col-lg-6 text-center">
@@ -92,15 +155,21 @@
   </div>
 </template>
 <script>
+import MaturityInformationsComponent from './MaturityInformationsComponent.vue'
 import ApexCharts from 'vue3-apexcharts'
+import { getResultQuery } from '@/graphs/resultGraph'
+import LoaderResultComponent from '../loaders/LoaderResultComponent.vue'
 export default {
   name: '',
   components: {
     ApexCharts,
+    LoaderResultComponent,
+    MaturityInformationsComponent,
   },
   emits: ['resultOxySuggestions'],
   data() {
     return {
+      dataSquidex: null,
       key: 0,
       series: [],
 
@@ -267,7 +336,6 @@ export default {
             },
           },
         },
-       
       },
     }
   },
@@ -278,6 +346,10 @@ export default {
     maxScore: {
       type: Number,
       default: 4,
+    },
+    maturityLevelText: {
+      type: String,
+      default: '',
     },
   },
   computed: {
@@ -295,6 +367,22 @@ export default {
     },
   },
   methods: {
+    async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+
+      const query = getResultQuery(lang)
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findResultComponentSingleton?.data
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          this.dataSquidex = cleanData
+        })
+        .catch((error) => {
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     SplitText(str, maxLen = 20) {
       const words = str.split(' ')
       const lines = []
@@ -312,35 +400,35 @@ export default {
       }
       return lines
     },
-    GetSeries() {
-      this.series = [
-        {
-          name: 'Series 1',
-          data: [5, 5, 5, 5, 5, 5, 5, 5],
-        },
-        {
-          name: 'Series 2',
-          data: [1, 2, 3, 4, 5, 5, 5, 1],
-        },
-      ]
-      const unformattedCategories = [
-        ['1. Lifecycle', '3/4'],
-        ['Confidentiality', '2/3'],
-        ['3. Protection from', 'unathorized access', '2/3'],
-        ['4. April', '2.44/3.15'],
-        ['5. May', '2/3'],
-        ['6. June', '2/3'],
-        ['7. June', '2/3'],
-        ['7. Protection from unathorized access', '2/3'],
-      ]
-      const formattedCategories = unformattedCategories.map((category) => {
-        const [label, ...rest] = category
-        const splitLabel = this.SplitText(label, 20)
-        return [...splitLabel, ...rest]
-      })
-      this.chartOptions.xaxis.categories = formattedCategories
-      this.key++
-    },
+    // GetSeries() {
+    //   this.series = [
+    //     {
+    //       name: 'Series 1',
+    //       data: [5, 5, 5, 5, 5, 5, 5, 5],
+    //     },
+    //     {
+    //       name: 'Series 2',
+    //       data: [1, 2, 3, 4, 5, 5, 5, 1],
+    //     },
+    //   ]
+    //   const unformattedCategories = [
+    //     ['1. Lifecycle', '3/4'],
+    //     ['Confidentiality', '2/3'],
+    //     ['3. Protection from', 'unathorized access', '2/3'],
+    //     ['4. April', '2.44/3.15'],
+    //     ['5. May', '2/3'],
+    //     ['6. June', '2/3'],
+    //     ['7. June', '2/3'],
+    //     ['7. Protection from unathorized access', '2/3'],
+    //   ]
+    //   const formattedCategories = unformattedCategories?.map((category) => {
+    //     const [label, ...rest] = category
+    //     const splitLabel = this.SplitText(label, 20)
+    //     return [...splitLabel, ...rest]
+    //   })
+    //   this.chartOptions.xaxis.categories = formattedCategories
+    //   this.key++
+    // },
     ColorLast() {
       const tspans = document.querySelectorAll('tspan:last-child')
       if (tspans.length) {
@@ -383,16 +471,21 @@ export default {
       }
     },
   },
-  mounted() {},
+  created() {
+    this.GetHomeDataSquidex()
+    // this.GetSeries()
+  },
   watch: {
-    report(newVal, oldVal) {
+    async report(newVal) {
+      if (!newVal?.OrganisationResult?.length) return
+
       this.series = [
         {
-          Name: 'Series 1',
-          data: newVal.DefaultResult.map((item) => item.Result),
+          name: 'Series 1',
+          data: newVal.OrganisationResult.map((item) => item.DefaultResult),
         },
         {
-          Name: 'Series 2',
+          name: 'Series 2',
           data: newVal.OrganisationResult.map((item) => item.Result),
         },
       ]
@@ -401,40 +494,13 @@ export default {
         item.Category,
         `${item.Result}/4`,
       ])
-      const formattedCategories = unformattedCategories.map((category) => {
+      const formattedCategories = unformattedCategories?.map((category) => {
         const [label, ...rest] = category
         const splitLabel = this.SplitText(label, 20)
         return [...splitLabel, ...rest]
       })
 
-      const labelColorCount = formattedCategories.length
-      const labelColors = Array(labelColorCount).fill('#14181F')
-
-      this.$refs.radarChart.updateSeries(this.series)
-      this.$refs.radarChart.updateOptions(
-        {
-          chart: {
-            events: {
-              updated: (chartContext, config) => {
-                this.ColorLast()
-              },
-            },
-          },
-          xaxis: {
-            categories: formattedCategories,
-            labels: {
-              show: true,
-              style: {
-                colors: labelColors,
-                fontSize: '12px',
-                fontFamily: 'Roboto',
-              },
-            },
-          },
-        },
-        false,
-        true,
-      )
+      this.chartOptions.xaxis.categories = formattedCategories
     },
   },
 }
@@ -532,7 +598,6 @@ h3 {
 }
 
 .btn-oxy-result {
-  font-size: 13px;
   color: var(--primary-500);
   font-weight: 600;
   cursor: pointer;
@@ -545,7 +610,7 @@ h3 {
 
 .result-row .ai-icon {
   position: absolute;
-  left: 3px;
+  right: 30px;
   top: -9px;
   opacity: 0;
   height: 0px;

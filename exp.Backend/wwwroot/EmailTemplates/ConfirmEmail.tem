@@ -216,7 +216,7 @@
                           font-size: 24px;
                           font-weight: 600;
                         "
-                        >Company Registration</span
+                        >[title]</span
                       >
                     </td>
                   </tr>
@@ -234,7 +234,7 @@
                           font-weight: 600;
                           line-height: 110.00000000000001%;
                         "
-                        >Company name: [companyName]</span
+                        >[companyName]: [companyNameValue]</span
                       >
                     </td>
                   </tr>
@@ -252,7 +252,7 @@
                           font-weight: 600;
                           line-height: 110.00000000000001%;
                         "
-                        >Company VAT: [vat]</span
+                        >[companyVat]: [vatValue]</span
                       >
                     </td>
                   </tr>
@@ -271,8 +271,7 @@
                           font-weight: 600;
                           line-height: 110.00000000000001%;
                         "
-                        >To finalize your registration, please confirm your
-                        email by clicking the link below:</span
+                        >[message]</span
                       >
                     </td>
                   </tr>
@@ -317,7 +316,7 @@
                                   display: block;
                                   line-height: normal;
                                 "
-                                >Confirm email
+                                >[btnText]
                              
                             </td>
                           </tr>

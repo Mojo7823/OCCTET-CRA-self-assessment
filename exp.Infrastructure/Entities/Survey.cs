@@ -7,27 +7,21 @@ public partial class Survey
 {
     public int Id { get; set; }
 
-    public string Name { get; set; } = null!;
+    public int OrderIndex { get; set; }
 
-    public string? Description { get; set; }
+    public string CreatedBy { get; set; } = null!;
 
-    public DateTime? CreatedAt { get; set; }
+    public DateTime CreatedOn { get; set; }
 
-    public string? CrearedBy { get; set; }
+    public int SurveyTypeId { get; set; }
 
-    public bool IsDeleted { get; set; }
+    public bool IsPublic { get; set; }
 
-    public bool IsPublished { get; set; }
+    public string? ContentTag { get; set; }
 
-    public bool? IsPublic { get; set; }
+    public virtual ICollection<SurveyTranslation> SurveyTranslations { get; set; } = new List<SurveyTranslation>();
 
-    public string SurveyType { get; set; } = null!;
+    public virtual SurveyType SurveyType { get; set; } = null!;
 
-    public string? EvaluationScript { get; set; }
-
-    public virtual AspNetUser? CrearedByNavigation { get; set; }
-
-    public virtual ICollection<OrganisationSurvey> OrganisationSurveys { get; set; } = new List<OrganisationSurvey>();
-
-    public virtual ICollection<SurveySection> SurveySections { get; set; } = new List<SurveySection>();
+    public virtual ICollection<SurveyVersion> SurveyVersions { get; set; } = new List<SurveyVersion>();
 }

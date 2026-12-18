@@ -1,7 +1,7 @@
 import store from '@/store/vuex'
 
 export default {
-  SurveyBreadcrumb(route) {
+  SurveyBreadcrumb(route, surveysName) {
     const surveyName = route.params.surveyName
     const crumbs = []
     switch (true) {
@@ -61,14 +61,14 @@ export default {
       case store.state.user.UserRoles.includes('Guest'):
         crumbs.push(
           {
-            text: 'Surveys',
+            text: surveysName,
             to: {
               name: 'surveys',
               params: {},
             },
           },
           {
-            text: route.params.surveyName + ' Surveys',
+            text: route.params.surveyName + ' ' + surveysName,
             to: {
               name: 'surveys-by-category',
               params: {
@@ -91,8 +91,10 @@ export default {
         )
         return crumbs
     }
+    // console.log(route)
+    // console.log(route.params)
   },
-  SurveysByCategoryBreadcrumb(route) {
+  SurveysByCategoryBreadcrumb(route, surveysName) {
     const categorySurvey = route.params.categorySurvey
     const crumbs = []
   if (route.params.organisationId) {
@@ -122,7 +124,7 @@ export default {
                     },
                   },
                   {
-                    text: categorySurvey + ' Surveys',
+                    text: categorySurvey + surveysName,
                     to: {
                       name: 'surveys-by-category',
                       params: {
@@ -141,14 +143,14 @@ export default {
               } else {
                 crumbs.push(
                   {
-                    text: 'Surveys',
+                    text: surveysName,
                     to: {
                       name: 'surveys',
                       params: {},
                     },
                   },
                   {
-                    text: categorySurvey + ' Surveys',
+                    text: categorySurvey + surveysName,
                     to: {
                       name: 'surveys-by-category',
                       params: {

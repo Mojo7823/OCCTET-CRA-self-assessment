@@ -2,8 +2,10 @@
 using exp.Backend.Helpers;
 using exp.Models.Helpers;
 using exp.Services.Email;
+using exp.Services.Languages;
 using exp.Services.Organisations;
 using exp.Services.OrganisationSurveys;
+using IdentityPasswordGenerator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -34,7 +36,7 @@ namespace exp.Backend.Controller
         private readonly IDataProtector _dataProtector;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IOrganisationSurveyService _organisationSurveyService;
-
+        private readonly ILanguageService _languageService;
         public AuthController(
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
@@ -45,7 +47,8 @@ namespace exp.Backend.Controller
             IOrganisationService organisationService,
              RoleManager<IdentityRole> roleManager,
             IDataProtectionProvider dataProtectionProvider,
-            IOrganisationSurveyService organisationSurveyService)
+            IOrganisationSurveyService organisationSurveyService,
+            ILanguageService languageService)
         {
             _userManager = userManager;
             _configuration = configuration;
@@ -55,8 +58,9 @@ namespace exp.Backend.Controller
             _recaptchaService = recaptchaService;
             _organisationService = organisationService;
             _roleManager = roleManager;
-            _dataProtector = dataProtectionProvider.CreateProtector("DataProtectionKey");
+            _dataProtector = dataProtectionProvider.CreateProtector("OCCTET.Survey.AnswerProtection");
             _organisationSurveyService = organisationSurveyService;
+            _languageService = languageService;
         }
 
 
@@ -143,8 +147,8 @@ namespace exp.Backend.Controller
         private async Task<IActionResult> LoginAfterValidation(ApplicationUser user)
         {
             var securityStamp = await _userManager.GetSecurityStampAsync(user);
-
             var userRoles = await _userManager.GetRolesAsync(user);
+
             var authClaims = new List<Claim>
                 {
                     new Claim(ClaimTypes.Name, user.UserName!),
@@ -163,9 +167,12 @@ namespace exp.Backend.Controller
             var newRefreshToken = await _userManager.GenerateUserTokenAsync(user, "Default", "RefreshToken");
             await _userManager.SetAuthenticationTokenAsync(user, "Default", "RefreshToken", newRefreshToken);
 
+
             var token = CreateToken(authClaims);
 
             await _userManager.UpdateAsync(user);
+
+            SetDefaultLanguageClaim();
             return Ok(new
             {
                 AccessToken = new JwtSecurityTokenHandler().WriteToken(token),
@@ -184,9 +191,13 @@ namespace exp.Backend.Controller
                 new(ClaimTypes.NameIdentifier, userRoles.Any(x => x == "Guest") ? organisationId.ToString() : user.Id  ),
                 new(ClaimTypes.Email, user.Email  ?? string.Empty),
                 new Claim("security_stamp", user.SecurityStamp),
-                new Claim("refreshId", refreshId),
                 new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             };
+            if (refreshId != null)
+            {
+                authClaims.Add(new Claim("refreshId", refreshId));
+            }
+
             foreach (var userRole in userRoles)
             {
                 authClaims.Add(new Claim(ClaimTypes.Role, userRole));
@@ -202,7 +213,6 @@ namespace exp.Backend.Controller
             }
             return await Task.FromResult(authClaims);
         }
-
 
         [HttpGet("user-details")]
         [Authorize]
@@ -248,7 +258,9 @@ namespace exp.Backend.Controller
             {
                 return BadRequest("Invalid access token or refresh token");
             }
+
             var roles = await _userManager.GetRolesAsync(user);
+
             if (roles.FirstOrDefault() == "Guest")
             {
                 //var deviceId = Request.Headers.UserAgent + Request.Headers.Origin + DateTime.Now;
@@ -264,7 +276,7 @@ namespace exp.Backend.Controller
                     await _userManager.RemoveAuthenticationTokenAsync(user, "Default", $"RefreshToken:{refreshId}");
                     var newRefreshToken = await _userManager.GenerateUserTokenAsync(user, "Default", $"RefreshToken:{refreshId}");
                     await _userManager.SetAuthenticationTokenAsync(user, "Default", $"RefreshToken:{refreshId}", newRefreshToken);
-              
+
                     var authClaims = await GetUserClaims(user, refreshId);
                     var token = CreateToken(authClaims);
                     await _userManager.UpdateAsync(user);
@@ -293,10 +305,11 @@ namespace exp.Backend.Controller
                     return Ok(new
                     {
                         AccessToken = new JwtSecurityTokenHandler().WriteToken(token),
-                        RefreshToken = newRefreshToken
+                        RefreshToken = newRefreshToken,
                     });
                 }
             }
+
             return Unauthorized();
         }
 
@@ -472,6 +485,7 @@ namespace exp.Backend.Controller
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                     new Claim("refreshId", refreshId),
                 };
+
                 var userRoles = await _userManager.GetRolesAsync(user);
 
                 foreach (var userRole in userRoles)
@@ -484,13 +498,12 @@ namespace exp.Backend.Controller
                 var newRefreshToken = await _userManager.GenerateUserTokenAsync(user, "Default", $"RefreshToken:{refreshId}");
                 await _userManager.SetAuthenticationTokenAsync(user, "Default", $"RefreshToken:{refreshId}", newRefreshToken);
 
-
                 var token = CreateToken(authClaims);
                 await _userManager.UpdateAsync(user);
                 return Ok(new
                 {
                     AccessToken = new JwtSecurityTokenHandler().WriteToken(token),
-                    RefreshToken = newRefreshToken
+                    RefreshToken = newRefreshToken,
                 });
             }
             return BadRequest();
@@ -531,47 +544,102 @@ namespace exp.Backend.Controller
 
             return BadRequest("Something wrong!");
         }
-        [HttpPost]
-        [AllowAnonymous]
-        [Route("reset-access-code")]
-        public async Task<ActionResult> ResetAccessCode(ResetAccessCodeModel model)
+        //[HttpPost]
+        //[AllowAnonymous]
+        //[Route("reset-access-code")]
+        //public async Task<ActionResult> ResetAccessCode(ResetAccessCodeModel model)
+        //{
+        //    var isHuman = await _recaptchaService.VerifyTokenAsync(model.CaptchaToken);
+
+        //    if (!isHuman)
+        //    {
+        //        return BadRequest(new { success = false, message = "Bot detected, access denied" });
+        //    }
+        //    if (!ModelState.IsValid)
+        //    {
+        //        return BadRequest("Something wrong!");
+        //    }
+
+        //    var organization = _organisationService.ExistOrganisationByVat(model.Vat);
+        //    var user = await _userManager.FindByIdAsync(organization.AccountId);
+        //    if (user == null)
+        //    {
+        //        return BadRequest("Invalid user!");
+        //    }
+        //    var passwordGenerator = new PasswordGenerator();
+        //    var options = _userManager.Options.Password;
+        //    var password = passwordGenerator.GeneratePassword(options);
+
+        //    var oldAccessCode = await _organisationService.ResetAccessCode(model.Vat, password);
+
+        //    var result = await _userManager.ResetPasswordAsync(user, System.Web.HttpUtility.UrlDecode(model.Code), password);
+
+        //    if (!result.Succeeded)
+        //    {
+        //        await _organisationService.ResetAccessCode(model.Vat, oldAccessCode);
+        //        return BadRequest("Something wrong!");
+        //    }
+        //    var appUrl = _vaultSettings.ApplicationUrl;
+        //    string organizationName = System.Net.WebUtility.HtmlEncode(organization.Name);
+        //    var bodyText = $"Here is your access code for {organizationName}:";
+
+        //    _emailService.SendEmailAccessCode(_dataProtector.Unprotect(organization.ContactPersonEmail), appUrl!, _dataProtector.Unprotect(organization.AccessCode), bodyText, organization.Vat, organization.Name);
+
+        //    return Ok("Password reset successfully!");
+        //}
+        #endregion
+
+        #region Set language
+        [HttpPost("setLanguageClaim")]
+        public IActionResult SetLanguageClaim(int languageId)
         {
-            var isHuman = await _recaptchaService.VerifyTokenAsync(model.CaptchaToken);
-
-            if (!isHuman)
+            var language = _languageService.VerifyIfExistLanguage(languageId);
+            if (language == null)
             {
-                return BadRequest(new { success = false, message = "Bot detected, access denied" });
-            }
-            if (!ModelState.IsValid)
-            {
-                return BadRequest("Something wrong!");
+                throw new Exception("This language isn't configured!");
             }
 
-            var organization = _organisationService.ExistOrganisationByVat(model.Vat);
-            var user = await _userManager.FindByIdAsync(organization.AccountId);
-            if (user == null)
+            Response.Cookies.Append("languageId", languageId.ToString(), new CookieOptions
             {
-                return BadRequest("Invalid user!");
-            }
-            var password = GenerateAccessCode.GeneratePassword();
-
-            var oldAccessCode = await _organisationService.ResetAccessCode(model.Vat, password);
-
-            var result = await _userManager.ResetPasswordAsync(user, System.Web.HttpUtility.UrlDecode(model.Code), password);
-
-            if (!result.Succeeded)
+                HttpOnly = false,
+                Secure = true,
+                SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax,
+                Expires = DateTimeOffset.UtcNow.AddYears(1)
+            });
+            Response.Cookies.Append("languageCode", language.Code.ToString(), new CookieOptions
             {
-                await _organisationService.ResetAccessCode(model.Vat, oldAccessCode);
-                return BadRequest("Something wrong!");
+                HttpOnly = false,
+                Secure = true,
+                SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax,
+                Expires = DateTimeOffset.UtcNow.AddYears(1)
+            });
+
+            return Ok();
+        }
+        private IActionResult SetDefaultLanguageClaim()
+        {
+            var language = _languageService.GetDefaultLanguage();
+            if (language == null)
+            {
+                throw new Exception("This language isn't configured!");
             }
-            var appUrl = _vaultSettings.ApplicationUrl;
-            string organizationName = System.Net.WebUtility.HtmlEncode(organization.Name);
 
-            var bodyText = $"Here is your access code for {organizationName}:";
+            Response.Cookies.Append("languageId", language.Id.ToString(), new CookieOptions
+            {
+                HttpOnly = false,
+                Secure = true,
+                SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax,
+                Expires = DateTimeOffset.UtcNow.AddYears(1)
+            });
+            Response.Cookies.Append("languageCode", language.Code.ToString(), new CookieOptions
+            {
+                HttpOnly = false,
+                Secure = true,
+                SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax,
+                Expires = DateTimeOffset.UtcNow.AddYears(1)
+            });
 
-            _emailService.SendEmailAccessCode(_dataProtector.Unprotect(organization.ContactPersonEmail), appUrl!, _dataProtector.Unprotect(organization.AccessCode), bodyText, organization.Vat, organization.Name);
-
-            return Ok("Password reset successfully!");
+            return Ok();
         }
         #endregion
     }

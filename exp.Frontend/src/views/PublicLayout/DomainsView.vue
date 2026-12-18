@@ -3,14 +3,12 @@
   <div>
     <div class="hero-bg">
       <div class="pt-104-px container-md">
+        <!-- {{ dataSquidex }} -->
         <div class="row">
           <div class="col-12 col-xl-6 z-index-1">
-            <h1 class="title">Activity sectors</h1>
+            <h1 class="title">{{dataSquidex?.title}}</h1>
             <h3 class="subtitle">
-              The purpose of this survey is to understand the challenges and needs SMEs face in
-              complying with the EU Cyber Resilience Act (CRA). The CRA mandates cybersecurity
-              requirements for products with digital elements, including software and hardware. Your
-              responses will help develop tools and resources to simplify compliance.
+              {{ dataSquidex?.subtitle }}
             </h3>
             <div>
               <div class="col-12 col-sm position-relative">
@@ -18,7 +16,7 @@
                   v-model="filter.SearchText"
                   type="text"
                   class="input-opaque w-100 ps-5"
-                  placeholder="Search"
+                  :placeholder="dataSquidex?.searchPlaceholder"
                   aria-label="Search"
                   aria-describedby="Search"
                   @keydown.enter="GetDomains()"
@@ -33,7 +31,7 @@
     </div>
     <div class="container-md margin">
       <div v-if="loaders.areDomainsLoaded && domains.length == 0" class="white-box">
-        <NotFoundComponent text="Domains not found" class="custom-not-found"></NotFoundComponent>
+        <NotFoundComponent :text="dataSquidex?.notFoundMessage" class="custom-not-found"></NotFoundComponent>
       </div>
 
       <div class="white-box mt-3" v-for="(domain, index) in domains">
@@ -65,6 +63,7 @@
 <script>
 import MenuSecondaryPage from '@/components/Others/MenuSecondaryPageComponent.vue'
 import NotFoundComponent from '@/components/Others/NotFoundComponent.vue'
+import { getDomainsQuery } from '@/graphs/domainsPageGraph';
 export default {
   name: '',
   components: {
@@ -73,6 +72,7 @@ export default {
   },
   data() {
     return {
+      dataSquidex:null,
       filter: {
         SearchText: '',
       },
@@ -83,6 +83,25 @@ export default {
     }
   },
   methods: {
+     async GetHomeDataSquidex() {
+      const lang = this.$utils.getCookie()
+
+      const query = getDomainsQuery(lang)
+      this.loaders.isSquidexDataLoaded=false
+      await this.$axios
+        .post(`/api/Squidex/postGraphQLAsync`, query)
+        .then((response) => {
+          const raw = response.data?.data?.findDomainsPageSingleton?.data?.page
+          //remove language
+          let cleanData = this.$utils.removeLocaleDeep(raw, lang)
+          this.dataSquidex = cleanData
+          this.loaders.isSquidexDataLoaded=true
+        })
+        .catch((error) => {
+          this.loaders.isSquidexDataLoaded=true
+          this.$utils.ToastNotifySomethingWentWrong()
+        })
+    },
     GetDomains() {
       this.loaders.areDomainsLoaded = false
       this.$axios
@@ -98,6 +117,7 @@ export default {
     },
   },
   created() {
+    this.GetHomeDataSquidex();
     this.GetDomains()
   },
 }
